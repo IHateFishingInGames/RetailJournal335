@@ -1,0 +1,9 @@
+<Bindings>
+	<Binding name="TOGGLERETAILJOURNAL335" header="RETAILJOURNAL335">
+		if RetailJournal335 and RetailJournal335.Toggle then
+			RetailJournal335:Toggle()
+		elseif RetailJournal335 and RetailJournal335.UI and RetailJournal335.UI.Toggle then
+			RetailJournal335.UI:Toggle()
+		end
+	</Binding>
+</Bindings>

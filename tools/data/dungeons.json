@@ -1,0 +1,2221 @@
+[
+  {
+    "id": "ragefire_chasm",
+    "name": "Ragefire Chasm",
+    "expansion": 1,
+    "lfgDungeonID": 4,
+    "instanceMapID": 389,
+    "mapID": 680,
+    "mapFile": "Ragefire",
+    "floors": 1,
+    "continent": 1,
+    "zone": "Orgrimmar",
+    "zoneMapID": 321,
+    "zoneMapFile": "Ogrimmar",
+    "portalCoord": {
+      "x": 0.5236,
+      "y": 0.4927
+    },
+    "entrance": {
+      "x": 0.52,
+      "y": 0.14
+    },
+    "aliases": [
+      "Ragefire Chasm"
+    ],
+    "description": "Deep within the Cleft of Shadow beneath Orgrimmar, the Searing Blade cult plots with dark elemental forces and fel-tainted troggs.",
+    "minLevel": 15,
+    "maxLevel": 21,
+    "recLevel": 16,
+    "hasHeroic": false,
+    "floorNames": [
+      "Ragefire Chasm"
+    ]
+  },
+  {
+    "id": "wailing_caverns",
+    "name": "Wailing Caverns",
+    "expansion": 1,
+    "lfgDungeonID": 1,
+    "instanceMapID": 43,
+    "mapID": 749,
+    "mapFile": "WailingCaverns",
+    "floors": 1,
+    "continent": 1,
+    "zone": "The Barrens",
+    "zoneMapID": 11,
+    "zoneMapFile": "Barrens",
+    "portalCoord": {
+      "x": 0.4772,
+      "y": 0.3485
+    },
+    "entrance": {
+      "x": 0.16,
+      "y": 0.8
+    },
+    "aliases": [
+      "Wailing Caverns"
+    ],
+    "description": "Beneath the Lush Oasis of the Barrens, the Druids of the Fang have succumbed to nightmare corruption from the Emerald Dream.",
+    "minLevel": 15,
+    "maxLevel": 25,
+    "recLevel": 19,
+    "hasHeroic": false,
+    "floorNames": [
+      "Wailing Caverns"
+    ]
+  },
+  {
+    "id": "deadmines",
+    "name": "The Deadmines",
+    "expansion": 1,
+    "lfgDungeonID": 6,
+    "instanceMapID": 36,
+    "mapID": 756,
+    "mapFile": "TheDeadmines",
+    "floors": 2,
+    "continent": 2,
+    "zone": "Westfall",
+    "zoneMapID": 39,
+    "zoneMapFile": "Westfall",
+    "portalCoord": {
+      "x": 0.4256,
+      "y": 0.7183
+    },
+    "entrance": {
+      "x": 0.24,
+      "y": 0.28
+    },
+    "aliases": [
+      "The Deadmines",
+      "Deadmines"
+    ],
+    "description": "Beneath Moonbrook in Westfall, Edwin VanCleef and the Defias Brotherhood construct an ironclad juggernaut to assault Stormwind.",
+    "minLevel": 15,
+    "maxLevel": 25,
+    "recLevel": 19,
+    "hasHeroic": false,
+    "floorNames": [
+      "The Deadmines",
+      "Ironclad Cove"
+    ]
+  },
+  {
+    "id": "shadowfang_keep",
+    "name": "Shadowfang Keep",
+    "expansion": 1,
+    "lfgDungeonID": 8,
+    "eventLfgDungeonID": 288,
+    "instanceMapID": 33,
+    "mapID": 764,
+    "mapFile": "ShadowfangKeep",
+    "floors": 7,
+    "continent": 2,
+    "zone": "Silverpine Forest",
+    "zoneMapID": 21,
+    "zoneMapFile": "Silverpine",
+    "portalCoord": {
+      "x": 0.4481,
+      "y": 0.6785
+    },
+    "entrance": {
+      "x": 0.72,
+      "y": 0.78
+    },
+    "aliases": [
+      "Shadowfang Keep"
+    ],
+    "description": "Overlooking Pyrewood Village, the mad Archmage Arugal commands cursed worgen and spectral horrors from Baron Silverlaine's ruined fortress.",
+    "minLevel": 16,
+    "maxLevel": 26,
+    "recLevel": 20,
+    "hasHeroic": false,
+    "floorNames": [
+      "The Courtyard",
+      "Dining Hall",
+      "The Vacant Den",
+      "Lower Observatory",
+      "Upper Observatory",
+      "Lord Godfrey's Chamber",
+      "The Wall Walk"
+    ]
+  },
+  {
+    "id": "blackfathom_deeps",
+    "name": "Blackfathom Deeps",
+    "expansion": 1,
+    "lfgDungeonID": 10,
+    "instanceMapID": 48,
+    "mapID": 688,
+    "mapFile": "BlackfathomDeeps",
+    "floors": 3,
+    "continent": 1,
+    "zone": "Ashenvale",
+    "zoneMapID": 43,
+    "zoneMapFile": "Ashenvale",
+    "portalCoord": {
+      "x": 0.1413,
+      "y": 0.1384
+    },
+    "entrance": {
+      "x": 0.16,
+      "y": 0.46
+    },
+    "aliases": [
+      "Blackfathom Deeps"
+    ],
+    "description": "Once a temple of Elune along the Zoram Strand, these flooded ruins now shelter naga, Twilight's Hammer cultists, and the hydra Aku'mai.",
+    "minLevel": 19,
+    "maxLevel": 29,
+    "recLevel": 23,
+    "hasHeroic": false,
+    "floorNames": [
+      "The Pool of Ask'Ar",
+      "Moonshrine Sanctum",
+      "The Forgotten Pool"
+    ]
+  },
+  {
+    "id": "stockade",
+    "name": "The Stockade",
+    "expansion": 1,
+    "lfgDungeonID": 12,
+    "instanceMapID": 34,
+    "mapID": 690,
+    "mapFile": "TheStockade",
+    "floors": 1,
+    "continent": 2,
+    "zone": "Stormwind City",
+    "zoneMapID": 301,
+    "zoneMapFile": "Stormwind",
+    "portalCoord": {
+      "x": 0.5116,
+      "y": 0.677
+    },
+    "entrance": {
+      "x": 0.5,
+      "y": 0.85
+    },
+    "aliases": [
+      "The Stockade",
+      "Stormwind Stockade"
+    ],
+    "description": "Stormwind's maximum-security prison has erupted into a violent riot led by Defias conspirator Bazil Thredd and hardened criminals.",
+    "minLevel": 20,
+    "maxLevel": 30,
+    "recLevel": 24,
+    "hasHeroic": false,
+    "floorNames": [
+      "Stormwind Stockade"
+    ]
+  },
+  {
+    "id": "razorfen_kraul",
+    "name": "Razorfen Kraul",
+    "expansion": 1,
+    "lfgDungeonID": 16,
+    "instanceMapID": 47,
+    "mapID": 761,
+    "mapFile": "RazorfenKraul",
+    "floors": 1,
+    "continent": 1,
+    "zone": "The Barrens",
+    "zoneMapID": 11,
+    "zoneMapFile": "Barrens",
+    "portalCoord": {
+      "x": 0.4244,
+      "y": 0.9003
+    },
+    "entrance": {
+      "x": 0.64,
+      "y": 0.84
+    },
+    "aliases": [
+      "Razorfen Kraul"
+    ],
+    "description": "Within the tangled briar thickets of the southern Barrens, the crone Charlga Razorflank leads the Death's Head quilboar tribe.",
+    "minLevel": 22,
+    "maxLevel": 32,
+    "recLevel": 26,
+    "hasHeroic": false,
+    "floorNames": [
+      "Razorfen Kraul"
+    ]
+  },
+  {
+    "id": "gnomeregan",
+    "name": "Gnomeregan",
+    "expansion": 1,
+    "lfgDungeonID": 14,
+    "instanceMapID": 90,
+    "mapID": 691,
+    "mapFile": "Gnomeregan",
+    "floors": 4,
+    "continent": 2,
+    "zone": "Dun Morogh",
+    "zoneMapID": 27,
+    "zoneMapFile": "DunMorogh",
+    "portalCoord": {
+      "x": 0.1777,
+      "y": 0.3916
+    },
+    "entrance": {
+      "x": 0.22,
+      "y": 0.22
+    },
+    "aliases": [
+      "Gnomeregan"
+    ],
+    "description": "The irradiated underground capital of the gnomes is overrun by troggs, leper gnomes, and the treacherous Mekgineer Thermaplugg.",
+    "minLevel": 23,
+    "maxLevel": 33,
+    "recLevel": 27,
+    "hasHeroic": false,
+    "floorNames": [
+      "The Hall of Gears",
+      "The Dormitory",
+      "Launch Bay",
+      "Tinkers' Court"
+    ]
+  },
+  {
+    "id": "scarlet_monastery_graveyard",
+    "name": "Scarlet Monastery - Graveyard",
+    "expansion": 1,
+    "lfgDungeonID": 18,
+    "instanceMapID": 189,
+    "mapID": 762,
+    "mapFile": "ScarletMonastery",
+    "floors": 4,
+    "defaultFloor": 1,
+    "continent": 2,
+    "zone": "Tirisfal Glades",
+    "zoneMapID": 20,
+    "zoneMapFile": "Tirisfal",
+    "portalCoord": {
+      "x": 0.8404,
+      "y": 0.3203
+    },
+    "entrance": {
+      "x": 0.78,
+      "y": 0.84
+    },
+    "aliases": [
+      "Scarlet Monastery - Graveyard",
+      "Scarlet Monastery"
+    ],
+    "description": "The shadowed crypts and torture chambers of the Scarlet Monastery Graveyard harbor Interrogator Vishas and the fallen mage Thalnos.",
+    "minLevel": 27,
+    "maxLevel": 37,
+    "recLevel": 31,
+    "hasHeroic": false,
+    "floorNames": [
+      "Graveyard",
+      "Library",
+      "Armory",
+      "Cathedral"
+    ]
+  },
+  {
+    "id": "scarlet_monastery_library",
+    "name": "Scarlet Monastery - Library",
+    "expansion": 1,
+    "lfgDungeonID": 165,
+    "instanceMapID": 189,
+    "mapID": 762,
+    "mapFile": "ScarletMonastery",
+    "floors": 4,
+    "defaultFloor": 2,
+    "continent": 2,
+    "zone": "Tirisfal Glades",
+    "zoneMapID": 20,
+    "zoneMapFile": "Tirisfal",
+    "portalCoord": {
+      "x": 0.8404,
+      "y": 0.3203
+    },
+    "entrance": {
+      "x": 0.2,
+      "y": 0.8
+    },
+    "aliases": [
+      "Scarlet Monastery - Library"
+    ],
+    "description": "Houndmaster Loksey and the obsessive Arcanist Doan guard the Scarlet Crusade's forbidden tomes and arcane archives.",
+    "minLevel": 30,
+    "maxLevel": 40,
+    "recLevel": 34,
+    "hasHeroic": false,
+    "floorNames": [
+      "Graveyard",
+      "Library",
+      "Armory",
+      "Cathedral"
+    ]
+  },
+  {
+    "id": "scarlet_monastery_armory",
+    "name": "Scarlet Monastery - Armory",
+    "expansion": 1,
+    "lfgDungeonID": 163,
+    "instanceMapID": 189,
+    "mapID": 762,
+    "mapFile": "ScarletMonastery",
+    "floors": 4,
+    "defaultFloor": 3,
+    "continent": 2,
+    "zone": "Tirisfal Glades",
+    "zoneMapID": 20,
+    "zoneMapFile": "Tirisfal",
+    "portalCoord": {
+      "x": 0.8404,
+      "y": 0.3203
+    },
+    "entrance": {
+      "x": 0.16,
+      "y": 0.82
+    },
+    "aliases": [
+      "Scarlet Monastery - Armory"
+    ],
+    "description": "The training halls and arsenal of the Scarlet Crusade culminate in Herod, the fanatical Scarlet Champion.",
+    "minLevel": 32,
+    "maxLevel": 42,
+    "recLevel": 36,
+    "hasHeroic": false,
+    "floorNames": [
+      "Graveyard",
+      "Library",
+      "Armory",
+      "Cathedral"
+    ]
+  },
+  {
+    "id": "scarlet_monastery_cathedral",
+    "name": "Scarlet Monastery - Cathedral",
+    "expansion": 1,
+    "lfgDungeonID": 164,
+    "eventLfgDungeonID": 285,
+    "instanceMapID": 189,
+    "mapID": 762,
+    "mapFile": "ScarletMonastery",
+    "floors": 4,
+    "defaultFloor": 4,
+    "continent": 2,
+    "zone": "Tirisfal Glades",
+    "zoneMapID": 20,
+    "zoneMapFile": "Tirisfal",
+    "portalCoord": {
+      "x": 0.8404,
+      "y": 0.3203
+    },
+    "entrance": {
+      "x": 0.5,
+      "y": 0.88
+    },
+    "aliases": [
+      "Scarlet Monastery - Cathedral"
+    ],
+    "description": "In the grand sanctum of the Scarlet Monastery, Scarlet Commander Mograine and High Inquisitor Whitemane command the Crusade's elite.",
+    "minLevel": 35,
+    "maxLevel": 45,
+    "recLevel": 39,
+    "hasHeroic": false,
+    "floorNames": [
+      "Graveyard",
+      "Library",
+      "Armory",
+      "Cathedral"
+    ]
+  },
+  {
+    "id": "razorfen_downs",
+    "name": "Razorfen Downs",
+    "expansion": 1,
+    "lfgDungeonID": 20,
+    "instanceMapID": 129,
+    "mapID": 760,
+    "mapFile": "RazorfenDowns",
+    "floors": 1,
+    "continent": 1,
+    "zone": "The Barrens",
+    "zoneMapID": 11,
+    "zoneMapFile": "Barrens",
+    "portalCoord": {
+      "x": 0.5074,
+      "y": 0.928
+    },
+    "entrance": {
+      "x": 0.14,
+      "y": 0.24
+    },
+    "aliases": [
+      "Razorfen Downs"
+    ],
+    "description": "Scourge necromancers led by the lich Amnennar the Coldbringer have seized the ancient quilboar mounds of Razorfen Downs.",
+    "minLevel": 32,
+    "maxLevel": 42,
+    "recLevel": 36,
+    "hasHeroic": false,
+    "floorNames": [
+      "Razorfen Downs"
+    ]
+  },
+  {
+    "id": "uldaman",
+    "name": "Uldaman",
+    "expansion": 1,
+    "lfgDungeonID": 22,
+    "instanceMapID": 70,
+    "mapID": 692,
+    "mapFile": "Uldaman",
+    "floors": 2,
+    "continent": 2,
+    "zone": "Badlands",
+    "zoneMapID": 17,
+    "zoneMapFile": "Badlands",
+    "portalCoord": {
+      "x": 0.4438,
+      "y": 0.1218
+    },
+    "entrance": {
+      "x": 0.78,
+      "y": 0.82
+    },
+    "aliases": [
+      "Uldaman"
+    ],
+    "description": "A buried titan vault in the Badlands excavated by Dark Iron dwarves, troggs, and ancient stone keepers loyal to Archaedas.",
+    "minLevel": 35,
+    "maxLevel": 45,
+    "recLevel": 39,
+    "hasHeroic": false,
+    "floorNames": [
+      "Hall of the Keepers",
+      "Khaz'Goroth's Seat"
+    ]
+  },
+  {
+    "id": "zulfarrak",
+    "name": "Zul'Farrak",
+    "expansion": 1,
+    "lfgDungeonID": 24,
+    "instanceMapID": 209,
+    "mapID": 686,
+    "mapFile": "ZulFarrak",
+    "floors": 1,
+    "flatMap": true,
+    "continent": 1,
+    "zone": "Tanaris",
+    "zoneMapID": 161,
+    "zoneMapFile": "Tanaris",
+    "portalCoord": {
+      "x": 0.3874,
+      "y": 0.1996
+    },
+    "entrance": {
+      "x": 0.22,
+      "y": 0.86
+    },
+    "aliases": [
+      "Zul'Farrak"
+    ],
+    "description": "Under the scorching Tanaris sun, the Sandfury trolls worship the hydra Gahz'rilla and guard their ruined desert temple.",
+    "minLevel": 41,
+    "maxLevel": 51,
+    "recLevel": 45,
+    "hasHeroic": false,
+    "floorNames": [
+      "Floor 1"
+    ]
+  },
+  {
+    "id": "maraudon_purple",
+    "name": "Maraudon - Purple Crystals",
+    "expansion": 1,
+    "lfgDungeonID": 272,
+    "instanceMapID": 349,
+    "mapID": 750,
+    "mapFile": "Maraudon",
+    "floors": 2,
+    "defaultFloor": 1,
+    "continent": 1,
+    "zone": "Desolace",
+    "zoneMapID": 101,
+    "zoneMapFile": "Desolace",
+    "portalCoord": {
+      "x": 0.291,
+      "y": 0.6255
+    },
+    "entrance": {
+      "x": 0.72,
+      "y": 0.72
+    },
+    "aliases": [
+      "Maraudon - Purple Crystals",
+      "Maraudon - Foulspore Cavern"
+    ],
+    "description": "Foulspore Cavern winds through corrupted satyr groves and cursed spirit halls toward Celebras the Cursed.",
+    "minLevel": 39,
+    "maxLevel": 49,
+    "recLevel": 43,
+    "hasHeroic": false,
+    "floorNames": [
+      "Caverns of Maraudon",
+      "Zaetar's Grave"
+    ]
+  },
+  {
+    "id": "maraudon_orange",
+    "name": "Maraudon - Orange Crystals",
+    "expansion": 1,
+    "lfgDungeonID": 26,
+    "instanceMapID": 349,
+    "mapID": 750,
+    "mapFile": "Maraudon",
+    "floors": 2,
+    "defaultFloor": 1,
+    "continent": 1,
+    "zone": "Desolace",
+    "zoneMapID": 101,
+    "zoneMapFile": "Desolace",
+    "portalCoord": {
+      "x": 0.291,
+      "y": 0.6255
+    },
+    "entrance": {
+      "x": 0.72,
+      "y": 0.28
+    },
+    "aliases": [
+      "Maraudon - Orange Crystals",
+      "Maraudon - The Wicked Grotto"
+    ],
+    "description": "The Wicked Grotto teems with toxic slimes, noxious elementals, and corrupted lashers led by Noxxion and Razorlash.",
+    "minLevel": 41,
+    "maxLevel": 51,
+    "recLevel": 45,
+    "hasHeroic": false,
+    "floorNames": [
+      "Caverns of Maraudon",
+      "Zaetar's Grave"
+    ]
+  },
+  {
+    "id": "maraudon_pristine",
+    "name": "Maraudon - Pristine Waters",
+    "expansion": 1,
+    "lfgDungeonID": 273,
+    "instanceMapID": 349,
+    "mapID": 750,
+    "mapFile": "Maraudon",
+    "floors": 2,
+    "defaultFloor": 2,
+    "continent": 1,
+    "zone": "Desolace",
+    "zoneMapID": 101,
+    "zoneMapFile": "Desolace",
+    "portalCoord": {
+      "x": 0.291,
+      "y": 0.6255
+    },
+    "entrance": {
+      "x": 0.82,
+      "y": 0.42
+    },
+    "aliases": [
+      "Maraudon - Pristine Waters",
+      "Maraudon - Earth Song Falls",
+      "Maraudon"
+    ],
+    "description": "Past the waterfalls of Earth Song Falls lies Zaetar's Grave, domain of the earth elemental Princess Theradras.",
+    "minLevel": 43,
+    "maxLevel": 53,
+    "recLevel": 47,
+    "hasHeroic": false,
+    "floorNames": [
+      "Caverns of Maraudon",
+      "Zaetar's Grave"
+    ]
+  },
+  {
+    "id": "sunken_temple",
+    "name": "The Temple of Atal'Hakkar",
+    "expansion": 1,
+    "lfgDungeonID": 28,
+    "instanceMapID": 109,
+    "mapID": 687,
+    "mapFile": "TheTempleOfAtalHakkar",
+    "floors": 3,
+    "continent": 2,
+    "zone": "Swamp of Sorrows",
+    "zoneMapID": 38,
+    "zoneMapFile": "SwampOfSorrows",
+    "portalCoord": {
+      "x": 0.6967,
+      "y": 0.5409
+    },
+    "entrance": {
+      "x": 0.16,
+      "y": 0.5
+    },
+    "aliases": [
+      "The Temple of Atal'Hakkar",
+      "Sunken Temple"
+    ],
+    "description": "Submerged beneath the Pool of Tears in the Swamp of Sorrows, Atal'ai fanatics and corrupted green dragons seek to summon Hakkar the Soulflayer.",
+    "minLevel": 45,
+    "maxLevel": 55,
+    "recLevel": 49,
+    "hasHeroic": false,
+    "floorNames": [
+      "The Temple of Atal' Hakkar",
+      "Great Hall",
+      "The Pit of Refuse"
+    ]
+  },
+  {
+    "id": "brd_prison",
+    "name": "Blackrock Depths - Prison",
+    "expansion": 1,
+    "lfgDungeonID": 30,
+    "eventLfgDungeonID": 287,
+    "instanceMapID": 230,
+    "mapID": 704,
+    "mapFile": "BlackrockDepths",
+    "floors": 2,
+    "defaultFloor": 1,
+    "continent": 2,
+    "zone": "Burning Steppes",
+    "zoneMapID": 28,
+    "zoneMapFile": "SearingGorge",
+    "portalCoord": {
+      "x": 0.3559,
+      "y": 0.9412
+    },
+    "entrance": {
+      "x": 0.24,
+      "y": 0.82
+    },
+    "aliases": [
+      "Blackrock Depths - Prison",
+      "Blackrock Depths - Detention Block",
+      "Blackrock Depths"
+    ],
+    "description": "The lower Detention Block and Ring of Law inside Shadowforge City, patrolled by Dark Iron interrogators and elemental guardians.",
+    "minLevel": 47,
+    "maxLevel": 57,
+    "recLevel": 51,
+    "hasHeroic": false,
+    "floorNames": [
+      "Detention Block",
+      "Shadowforge City"
+    ]
+  },
+  {
+    "id": "brd_upper_city",
+    "name": "Blackrock Depths - Upper City",
+    "expansion": 1,
+    "lfgDungeonID": 276,
+    "instanceMapID": 230,
+    "mapID": 704,
+    "mapFile": "BlackrockDepths",
+    "floors": 2,
+    "defaultFloor": 2,
+    "continent": 2,
+    "zone": "Burning Steppes",
+    "zoneMapID": 28,
+    "zoneMapFile": "SearingGorge",
+    "portalCoord": {
+      "x": 0.3559,
+      "y": 0.9412
+    },
+    "entrance": {
+      "x": 0.24,
+      "y": 0.8
+    },
+    "aliases": [
+      "Blackrock Depths - Upper City"
+    ],
+    "description": "The Dark Iron capital's Grim Guzzler tavern, Dark Iron forge, and Imperial Seat of Emperor Dagran Thaurissan.",
+    "minLevel": 51,
+    "maxLevel": 61,
+    "recLevel": 55,
+    "hasHeroic": false,
+    "floorNames": [
+      "Detention Block",
+      "Shadowforge City"
+    ]
+  },
+  {
+    "id": "lower_blackrock_spire",
+    "name": "Lower Blackrock Spire",
+    "expansion": 1,
+    "lfgDungeonID": 32,
+    "instanceMapID": 229,
+    "mapID": 721,
+    "mapFile": "BlackrockSpire",
+    "floors": 7,
+    "defaultFloor": 1,
+    "continent": 2,
+    "zone": "Burning Steppes",
+    "zoneMapID": 29,
+    "zoneMapFile": "BurningSteppes",
+    "portalCoord": {
+      "x": 0.2903,
+      "y": 0.2719
+    },
+    "entrance": {
+      "x": 0.2,
+      "y": 0.2
+    },
+    "aliases": [
+      "Lower Blackrock Spire",
+      "Blackrock Spire"
+    ],
+    "description": "The lower caverns of Blackrock Spire serve as a stronghold for the Spirestone ogres, Smolderthorn trolls, and Overlord Wyrmthalak.",
+    "minLevel": 55,
+    "maxLevel": 65,
+    "recLevel": 58,
+    "hasHeroic": false,
+    "floorNames": [
+      "Tazz'Alaor",
+      "Skitterweb Tunnels",
+      "Hordemar City",
+      "Hall of Blackhand",
+      "Dragonspire Hall",
+      "The Rookery",
+      "Blackrock Stadium"
+    ]
+  },
+  {
+    "id": "upper_blackrock_spire",
+    "name": "Upper Blackrock Spire",
+    "expansion": 1,
+    "lfgDungeonID": 44,
+    "instanceMapID": 229,
+    "mapID": 721,
+    "mapFile": "BlackrockSpire",
+    "floors": 7,
+    "defaultFloor": 6,
+    "continent": 2,
+    "zone": "Burning Steppes",
+    "zoneMapID": 29,
+    "zoneMapFile": "BurningSteppes",
+    "portalCoord": {
+      "x": 0.2903,
+      "y": 0.2719
+    },
+    "entrance": {
+      "x": 0.16,
+      "y": 0.3
+    },
+    "aliases": [
+      "Upper Blackrock Spire"
+    ],
+    "description": "The upper bastions of Blackrock Spire hold Warchief Rend Blackhand, the chromatic dragonflight's rookery, and General Drakkisath.",
+    "minLevel": 56,
+    "maxLevel": 65,
+    "recLevel": 60,
+    "hasHeroic": false,
+    "floorNames": [
+      "Tazz'Alaor",
+      "Skitterweb Tunnels",
+      "Hordemar City",
+      "Hall of Blackhand",
+      "Dragonspire Hall",
+      "The Rookery",
+      "Blackrock Stadium"
+    ]
+  },
+  {
+    "id": "dire_maul_east",
+    "name": "Dire Maul - East",
+    "expansion": 1,
+    "lfgDungeonID": 34,
+    "instanceMapID": 429,
+    "mapID": 699,
+    "mapFile": "DireMaul",
+    "floors": 6,
+    "defaultFloor": 5,
+    "continent": 1,
+    "zone": "Feralas",
+    "zoneMapID": 121,
+    "zoneMapFile": "Feralas",
+    "portalCoord": {
+      "x": 0.5912,
+      "y": 0.4513
+    },
+    "entrance": {
+      "x": 0.14,
+      "y": 0.3
+    },
+    "aliases": [
+      "Dire Maul - East",
+      "Dire Maul - Warpwood Quarter",
+      "Dire Maul"
+    ],
+    "description": "Overgrown with corrupted ancients and satyrs, the Warpwood Quarter harbors Alzzin the Wildshaper and his fel-tainted followers.",
+    "minLevel": 53,
+    "maxLevel": 63,
+    "recLevel": 57,
+    "hasHeroic": false,
+    "floorNames": [
+      "Gordok Commons",
+      "Capital Gardens",
+      "Court of the Highborne",
+      "Prison of Immol'Thar",
+      "Warpwood Quarter",
+      "The Shrine of Eldretharr"
+    ]
+  },
+  {
+    "id": "dire_maul_west",
+    "name": "Dire Maul - West",
+    "expansion": 1,
+    "lfgDungeonID": 36,
+    "instanceMapID": 429,
+    "mapID": 699,
+    "mapFile": "DireMaul",
+    "floors": 6,
+    "defaultFloor": 2,
+    "continent": 1,
+    "zone": "Feralas",
+    "zoneMapID": 121,
+    "zoneMapFile": "Feralas",
+    "portalCoord": {
+      "x": 0.5912,
+      "y": 0.4513
+    },
+    "entrance": {
+      "x": 0.78,
+      "y": 0.5
+    },
+    "aliases": [
+      "Dire Maul - West",
+      "Dire Maul - Capital Gardens"
+    ],
+    "description": "The Shen'dralar Highborne of Capital Gardens drain power from the bound demon Immol'thar under Prince Tortheldrin's madness.",
+    "minLevel": 55,
+    "maxLevel": 65,
+    "recLevel": 58,
+    "hasHeroic": false,
+    "floorNames": [
+      "Gordok Commons",
+      "Capital Gardens",
+      "Court of the Highborne",
+      "Prison of Immol'Thar",
+      "Warpwood Quarter",
+      "The Shrine of Eldretharr"
+    ]
+  },
+  {
+    "id": "dire_maul_north",
+    "name": "Dire Maul - North",
+    "expansion": 1,
+    "lfgDungeonID": 38,
+    "instanceMapID": 429,
+    "mapID": 699,
+    "mapFile": "DireMaul",
+    "floors": 6,
+    "defaultFloor": 1,
+    "continent": 1,
+    "zone": "Feralas",
+    "zoneMapID": 121,
+    "zoneMapFile": "Feralas",
+    "portalCoord": {
+      "x": 0.5912,
+      "y": 0.4513
+    },
+    "entrance": {
+      "x": 0.72,
+      "y": 0.84
+    },
+    "aliases": [
+      "Dire Maul - North",
+      "Dire Maul - Gordok Commons"
+    ],
+    "description": "Brutal Gordok ogres rule the northern ruins; skilled adventurers can bypass guards to claim King Gordok's legendary Tribute.",
+    "minLevel": 55,
+    "maxLevel": 65,
+    "recLevel": 60,
+    "hasHeroic": false,
+    "floorNames": [
+      "Gordok Commons",
+      "Capital Gardens",
+      "Court of the Highborne",
+      "Prison of Immol'Thar",
+      "Warpwood Quarter",
+      "The Shrine of Eldretharr"
+    ]
+  },
+  {
+    "id": "scholomance",
+    "name": "Scholomance",
+    "expansion": 1,
+    "lfgDungeonID": 2,
+    "instanceMapID": 289,
+    "mapID": 763,
+    "mapFile": "Scholomance",
+    "floors": 4,
+    "continent": 2,
+    "zone": "Western Plaguelands",
+    "zoneMapID": 22,
+    "zoneMapFile": "WesternPlaguelands",
+    "portalCoord": {
+      "x": 0.6913,
+      "y": 0.7314
+    },
+    "entrance": {
+      "x": 0.56,
+      "y": 0.14
+    },
+    "aliases": [
+      "Scholomance"
+    ],
+    "description": "Beneath Caer Darrow, the Scourge's premier academy of necromancy is overseen by Darkmaster Gandling and his six instructors.",
+    "minLevel": 55,
+    "maxLevel": 65,
+    "recLevel": 60,
+    "hasHeroic": false,
+    "floorNames": [
+      "The Reliquary",
+      "Chamber of Summoning",
+      "The Headmaster's Study",
+      "Barov Family Vault"
+    ]
+  },
+  {
+    "id": "stratholme_main",
+    "name": "Stratholme - Main Gate",
+    "expansion": 1,
+    "lfgDungeonID": 40,
+    "instanceMapID": 329,
+    "mapID": 765,
+    "mapFile": "Stratholme",
+    "floors": 2,
+    "defaultFloor": 1,
+    "continent": 2,
+    "zone": "Eastern Plaguelands",
+    "zoneMapID": 23,
+    "zoneMapFile": "EasternPlaguelands",
+    "portalCoord": {
+      "x": 0.2708,
+      "y": 0.1221
+    },
+    "entrance": {
+      "x": 0.82,
+      "y": 0.82
+    },
+    "aliases": [
+      "Stratholme - Main Gate",
+      "Stratholme"
+    ],
+    "description": "The Scarlet Bastion of burning Stratholme is held by Grand Crusader Dathrohan, secretly possessed by the dreadlord Balnazzar.",
+    "minLevel": 55,
+    "maxLevel": 65,
+    "recLevel": 60,
+    "hasHeroic": false,
+    "floorNames": [
+      "Crusader's Square",
+      "The Gauntlet"
+    ]
+  },
+  {
+    "id": "stratholme_service",
+    "name": "Stratholme - Service Entrance",
+    "expansion": 1,
+    "lfgDungeonID": 274,
+    "instanceMapID": 329,
+    "mapID": 765,
+    "mapFile": "Stratholme",
+    "floors": 2,
+    "defaultFloor": 2,
+    "continent": 2,
+    "zone": "Eastern Plaguelands",
+    "zoneMapID": 23,
+    "zoneMapFile": "EasternPlaguelands",
+    "portalCoord": {
+      "x": 0.2708,
+      "y": 0.1221
+    },
+    "entrance": {
+      "x": 0.84,
+      "y": 0.5
+    },
+    "aliases": [
+      "Stratholme - Service Entrance"
+    ],
+    "description": "Entering through the Gauntlet leads through three Scourge ziggurats straight to Baron Rivendare's Slaughterhouse.",
+    "minLevel": 55,
+    "maxLevel": 65,
+    "recLevel": 60,
+    "hasHeroic": false,
+    "floorNames": [
+      "Crusader's Square",
+      "The Gauntlet"
+    ]
+  },
+  {
+    "id": "hellfire_ramparts",
+    "name": "Hellfire Ramparts",
+    "expansion": 2,
+    "lfgDungeonID": 136,
+    "heroicLfgDungeonID": 188,
+    "hasHeroic": true,
+    "instanceMapID": 543,
+    "mapID": 797,
+    "mapFile": "HellfireRamparts",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Hellfire Peninsula",
+    "zoneMapID": 465,
+    "zoneMapFile": "Hellfire",
+    "portalCoord": {
+      "x": 0.4764,
+      "y": 0.5355
+    },
+    "entrance": {
+      "x": 0.34,
+      "y": 0.84
+    },
+    "aliases": [
+      "Hellfire Ramparts"
+    ],
+    "description": "The outer battlements of Hellfire Citadel are garrisoned by fel orcs under Watchkeeper Gargolmar and the dragonrider Vazruden.",
+    "minLevel": 57,
+    "maxLevel": 67,
+    "recLevel": 63,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Hellfire Ramparts"
+    ]
+  },
+  {
+    "id": "blood_furnace",
+    "name": "The Blood Furnace",
+    "expansion": 2,
+    "lfgDungeonID": 137,
+    "heroicLfgDungeonID": 187,
+    "hasHeroic": true,
+    "instanceMapID": 542,
+    "mapID": 725,
+    "mapFile": "TheBloodFurnace",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Hellfire Peninsula",
+    "zoneMapID": 465,
+    "zoneMapFile": "Hellfire",
+    "portalCoord": {
+      "x": 0.4598,
+      "y": 0.5181
+    },
+    "entrance": {
+      "x": 0.5,
+      "y": 0.86
+    },
+    "aliases": [
+      "The Blood Furnace",
+      "Blood Furnace"
+    ],
+    "description": "Above Magtheridon's prison beneath Hellfire Citadel, Shadow Council warlocks infuse orcs with demonic blood.",
+    "minLevel": 59,
+    "maxLevel": 68,
+    "recLevel": 64,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Blood Furnace"
+    ]
+  },
+  {
+    "id": "shattered_halls",
+    "name": "The Shattered Halls",
+    "expansion": 2,
+    "lfgDungeonID": 138,
+    "heroicLfgDungeonID": 189,
+    "hasHeroic": true,
+    "instanceMapID": 540,
+    "mapID": 710,
+    "mapFile": "TheShatteredHalls",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Hellfire Peninsula",
+    "zoneMapID": 465,
+    "zoneMapFile": "Hellfire",
+    "portalCoord": {
+      "x": 0.4782,
+      "y": 0.5196
+    },
+    "entrance": {
+      "x": 0.24,
+      "y": 0.78
+    },
+    "aliases": [
+      "The Shattered Halls",
+      "Shattered Halls"
+    ],
+    "description": "The seat of the Fel Horde's military might, ruled with iron cruelty by Warchief Kargath Bladefist.",
+    "minLevel": 67,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Shattered Halls"
+    ]
+  },
+  {
+    "id": "slave_pens",
+    "name": "The Slave Pens",
+    "expansion": 2,
+    "lfgDungeonID": 140,
+    "heroicLfgDungeonID": 184,
+    "eventLfgDungeonID": 286,
+    "hasHeroic": true,
+    "instanceMapID": 547,
+    "mapID": 728,
+    "mapFile": "TheSlavePens",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Zangarmarsh",
+    "zoneMapID": 467,
+    "zoneMapFile": "Zangarmarsh",
+    "portalCoord": {
+      "x": 0.4905,
+      "y": 0.4142
+    },
+    "entrance": {
+      "x": 0.28,
+      "y": 0.22
+    },
+    "aliases": [
+      "The Slave Pens",
+      "Slave Pens"
+    ],
+    "description": "Inside Coilfang Reservoir, naga overseers drive Broken slaves to operate massive water-draining pumps.",
+    "minLevel": 60,
+    "maxLevel": 69,
+    "recLevel": 65,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Slave Pens"
+    ]
+  },
+  {
+    "id": "underbog",
+    "name": "The Underbog",
+    "expansion": 2,
+    "lfgDungeonID": 146,
+    "heroicLfgDungeonID": 186,
+    "hasHeroic": true,
+    "instanceMapID": 546,
+    "mapID": 726,
+    "mapFile": "TheUnderbog",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Zangarmarsh",
+    "zoneMapID": 467,
+    "zoneMapFile": "Zangarmarsh",
+    "portalCoord": {
+      "x": 0.5172,
+      "y": 0.4088
+    },
+    "entrance": {
+      "x": 0.44,
+      "y": 0.84
+    },
+    "aliases": [
+      "The Underbog",
+      "Underbog"
+    ],
+    "description": "A bioluminescent subterranean cavern beneath Coilfang Reservoir infested by fungal giants, bog lords, and The Black Stalker.",
+    "minLevel": 61,
+    "maxLevel": 70,
+    "recLevel": 66,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Underbog"
+    ]
+  },
+  {
+    "id": "steamvault",
+    "name": "The Steamvault",
+    "expansion": 2,
+    "lfgDungeonID": 147,
+    "heroicLfgDungeonID": 185,
+    "hasHeroic": true,
+    "instanceMapID": 545,
+    "mapID": 727,
+    "mapFile": "TheSteamvault",
+    "floors": 2,
+    "continent": 3,
+    "zone": "Zangarmarsh",
+    "zoneMapID": 467,
+    "zoneMapFile": "Zangarmarsh",
+    "portalCoord": {
+      "x": 0.5014,
+      "y": 0.3961
+    },
+    "entrance": {
+      "x": 0.16,
+      "y": 0.24
+    },
+    "aliases": [
+      "The Steamvault",
+      "Steamvault"
+    ],
+    "description": "The industrial heart of Coilfang Reservoir's drainage network, defended by Mekgineer Steamrigger and Warlord Kalithresh.",
+    "minLevel": 67,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Steamvault",
+      "The Cooling Pools"
+    ]
+  },
+  {
+    "id": "mana_tombs",
+    "name": "Mana-Tombs",
+    "expansion": 2,
+    "lfgDungeonID": 148,
+    "heroicLfgDungeonID": 179,
+    "hasHeroic": true,
+    "instanceMapID": 557,
+    "mapID": 732,
+    "mapFile": "ManaTombs",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Terokkar Forest",
+    "zoneMapID": 478,
+    "zoneMapFile": "TerokkarForest",
+    "portalCoord": {
+      "x": 0.3967,
+      "y": 0.6011
+    },
+    "entrance": {
+      "x": 0.48,
+      "y": 0.12
+    },
+    "aliases": [
+      "Mana-Tombs"
+    ],
+    "description": "Ethereal raiders under Nexus-Prince Shaffar plunder the arcane-rich vaults of Auchindoun's northern wing.",
+    "minLevel": 62,
+    "maxLevel": 71,
+    "recLevel": 67,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Mana Tombs"
+    ]
+  },
+  {
+    "id": "auchenai_crypts",
+    "name": "Auchenai Crypts",
+    "expansion": 2,
+    "lfgDungeonID": 149,
+    "heroicLfgDungeonID": 178,
+    "hasHeroic": true,
+    "instanceMapID": 558,
+    "mapID": 722,
+    "mapFile": "AuchenaiCrypts",
+    "floors": 2,
+    "defaultFloor": 2,
+    "continent": 3,
+    "zone": "Terokkar Forest",
+    "zoneMapID": 478,
+    "zoneMapFile": "TerokkarForest",
+    "portalCoord": {
+      "x": 0.3599,
+      "y": 0.6561
+    },
+    "entrance": {
+      "x": 0.14,
+      "y": 0.6
+    },
+    "aliases": [
+      "Auchenai Crypts"
+    ],
+    "description": "The sacred draenei necropolis has been defiled by Exarch Maladaar's necromantic rituals.",
+    "minLevel": 63,
+    "maxLevel": 72,
+    "recLevel": 68,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Halls of the Hereafter",
+      "Bridge of Souls"
+    ]
+  },
+  {
+    "id": "sethekk_halls",
+    "name": "Sethekk Halls",
+    "expansion": 2,
+    "lfgDungeonID": 150,
+    "heroicLfgDungeonID": 180,
+    "hasHeroic": true,
+    "instanceMapID": 556,
+    "mapID": 723,
+    "mapFile": "SethekkHalls",
+    "floors": 2,
+    "defaultFloor": 2,
+    "continent": 3,
+    "zone": "Terokkar Forest",
+    "zoneMapID": 478,
+    "zoneMapFile": "TerokkarForest",
+    "portalCoord": {
+      "x": 0.4332,
+      "y": 0.6564
+    },
+    "entrance": {
+      "x": 0.18,
+      "y": 0.26
+    },
+    "aliases": [
+      "Sethekk Halls"
+    ],
+    "description": "Arakkoa zealots led by Talon King Ikiss lurk within Auchindoun's eastern wing, worshiping dark avian powers.",
+    "minLevel": 65,
+    "maxLevel": 73,
+    "recLevel": 69,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Veil Sethekk",
+      "Halls of Mourning"
+    ]
+  },
+  {
+    "id": "shadow_labyrinth",
+    "name": "Shadow Labyrinth",
+    "expansion": 2,
+    "lfgDungeonID": 151,
+    "heroicLfgDungeonID": 181,
+    "hasHeroic": true,
+    "instanceMapID": 555,
+    "mapID": 724,
+    "mapFile": "ShadowLabyrinth",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Terokkar Forest",
+    "zoneMapID": 478,
+    "zoneMapFile": "TerokkarForest",
+    "portalCoord": {
+      "x": 0.3964,
+      "y": 0.71
+    },
+    "entrance": {
+      "x": 0.12,
+      "y": 0.2
+    },
+    "aliases": [
+      "Shadow Labyrinth"
+    ],
+    "description": "Deep within Auchindoun's shattered core, Shadow Council cabals bound the colossal sound elemental Murmur.",
+    "minLevel": 67,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Shadow Labyrinth"
+    ]
+  },
+  {
+    "id": "old_hillsbrad",
+    "name": "Old Hillsbrad Foothills",
+    "expansion": 2,
+    "lfgDungeonID": 170,
+    "heroicLfgDungeonID": 183,
+    "hasHeroic": true,
+    "instanceMapID": 560,
+    "mapID": 734,
+    "mapFile": "CoTHillsbradFoothills",
+    "floors": 1,
+    "flatMap": true,
+    "continent": 1,
+    "zone": "Tanaris",
+    "zoneMapID": 161,
+    "zoneMapFile": "Tanaris",
+    "portalCoord": {
+      "x": 0.6422,
+      "y": 0.5326
+    },
+    "entrance": {
+      "x": 0.24,
+      "y": 0.72
+    },
+    "aliases": [
+      "Old Hillsbrad Foothills",
+      "The Escape From Durnholde",
+      "Escape from Durnholde Keep"
+    ],
+    "description": "Travel back in time through the Caverns of Time to aid young Thrall's escape from Durnholde Keep against the Infinite Dragonflight.",
+    "minLevel": 64,
+    "maxLevel": 73,
+    "recLevel": 69,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Old Hillsbrad"
+    ]
+  },
+  {
+    "id": "black_morass",
+    "name": "The Black Morass",
+    "expansion": 2,
+    "lfgDungeonID": 171,
+    "heroicLfgDungeonID": 182,
+    "hasHeroic": true,
+    "instanceMapID": 269,
+    "mapID": 733,
+    "mapFile": "CoTTheBlackMorass",
+    "floors": 1,
+    "flatMap": true,
+    "continent": 1,
+    "zone": "Tanaris",
+    "zoneMapID": 161,
+    "zoneMapFile": "Tanaris",
+    "portalCoord": {
+      "x": 0.6422,
+      "y": 0.5326
+    },
+    "entrance": {
+      "x": 0.3,
+      "y": 0.35
+    },
+    "aliases": [
+      "The Black Morass",
+      "Opening of the Dark Portal"
+    ],
+    "description": "Defend Medivh against relentless waves of Infinite dragons while he opens the Dark Portal in the primordial Black Morass.",
+    "minLevel": 68,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Black Morass"
+    ]
+  },
+  {
+    "id": "mechanar",
+    "name": "The Mechanar",
+    "expansion": 2,
+    "lfgDungeonID": 172,
+    "heroicLfgDungeonID": 192,
+    "hasHeroic": true,
+    "instanceMapID": 554,
+    "mapID": 730,
+    "mapFile": "TheMechanar",
+    "floors": 2,
+    "continent": 3,
+    "zone": "Netherstorm",
+    "zoneMapID": 479,
+    "zoneMapFile": "Netherstorm",
+    "portalCoord": {
+      "x": 0.7062,
+      "y": 0.698
+    },
+    "entrance": {
+      "x": 0.48,
+      "y": 0.88
+    },
+    "aliases": [
+      "The Mechanar",
+      "Mechanar"
+    ],
+    "description": "A mana-forging wing of Tempest Keep operated by blood elf artificers and arcane constructs under Pathaleon the Calculator.",
+    "minLevel": 67,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Mechanar",
+      "Calculation Chamber"
+    ]
+  },
+  {
+    "id": "botanica",
+    "name": "The Botanica",
+    "expansion": 2,
+    "lfgDungeonID": 173,
+    "heroicLfgDungeonID": 191,
+    "hasHeroic": true,
+    "instanceMapID": 553,
+    "mapID": 729,
+    "mapFile": "TheBotanica",
+    "floors": 1,
+    "continent": 3,
+    "zone": "Netherstorm",
+    "zoneMapID": 479,
+    "zoneMapFile": "Netherstorm",
+    "portalCoord": {
+      "x": 0.7175,
+      "y": 0.5496
+    },
+    "entrance": {
+      "x": 0.52,
+      "y": 0.14
+    },
+    "aliases": [
+      "The Botanica",
+      "Botanica"
+    ],
+    "description": "Blood elf botanists experiment with Outland flora and mutated treants inside Tempest Keep's ecological wing.",
+    "minLevel": 67,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "The Botanica"
+    ]
+  },
+  {
+    "id": "arcatraz",
+    "name": "The Arcatraz",
+    "expansion": 2,
+    "lfgDungeonID": 174,
+    "heroicLfgDungeonID": 190,
+    "hasHeroic": true,
+    "instanceMapID": 552,
+    "mapID": 731,
+    "mapFile": "TheArcatraz",
+    "floors": 3,
+    "continent": 3,
+    "zone": "Netherstorm",
+    "zoneMapID": 479,
+    "zoneMapFile": "Netherstorm",
+    "portalCoord": {
+      "x": 0.7438,
+      "y": 0.5775
+    },
+    "entrance": {
+      "x": 0.8,
+      "y": 0.8
+    },
+    "aliases": [
+      "The Arcatraz",
+      "Arcatraz"
+    ],
+    "description": "The highest-security prison of Tempest Keep houses cosmic horrors, demons, and the qiraji prophet Harbinger Skyriss.",
+    "minLevel": 68,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Stasis Block: Trion",
+      "Stasis Block: Maximus",
+      "Containment Core"
+    ]
+  },
+  {
+    "id": "magisters_terrace",
+    "name": "Magisters' Terrace",
+    "expansion": 2,
+    "lfgDungeonID": 198,
+    "heroicLfgDungeonID": 201,
+    "hasHeroic": true,
+    "instanceMapID": 585,
+    "mapID": 798,
+    "mapFile": "MagistersTerrace",
+    "floors": 2,
+    "defaultFloor": 2,
+    "continent": 2,
+    "zone": "Isle of Quel'Danas",
+    "zoneMapID": 499,
+    "zoneMapFile": "Sunwell",
+    "portalCoord": {
+      "x": 0.6122,
+      "y": 0.3091
+    },
+    "entrance": {
+      "x": 0.82,
+      "y": 0.44
+    },
+    "aliases": [
+      "Magisters' Terrace"
+    ],
+    "description": "Following his defeat in Tempest Keep, a fel-corrupted Kael'thas Sunstrider commands the Sunblade forces atop Quel'Danas.",
+    "minLevel": 68,
+    "maxLevel": 75,
+    "recLevel": 70,
+    "heroicLevel": 70,
+    "floorNames": [
+      "Grand Magister's Asylum",
+      "Observation Grounds"
+    ]
+  },
+  {
+    "id": "utgarde_keep",
+    "name": "Utgarde Keep",
+    "expansion": 3,
+    "lfgDungeonID": 202,
+    "heroicLfgDungeonID": 242,
+    "hasHeroic": true,
+    "instanceMapID": 574,
+    "mapID": 523,
+    "mapFile": "UtgardeKeep",
+    "floors": 3,
+    "continent": 4,
+    "zone": "Howling Fjord",
+    "zoneMapID": 491,
+    "zoneMapFile": "HowlingFjord",
+    "portalCoord": {
+      "x": 0.573,
+      "y": 0.4685
+    },
+    "entrance": {
+      "x": 0.16,
+      "y": 0.8
+    },
+    "aliases": [
+      "Utgarde Keep"
+    ],
+    "description": "An ancient vrykul fortress in the Howling Fjord housing Dragonflayer warriors, proto-drakes, and the San'layn emissary Prince Keleseth.",
+    "minLevel": 68,
+    "maxLevel": 80,
+    "recLevel": 72,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Njorndir Preparation",
+      "Dragonflayer Ascent",
+      "Tyr's Terrace"
+    ]
+  },
+  {
+    "id": "the_nexus",
+    "name": "The Nexus",
+    "expansion": 3,
+    "lfgDungeonID": 225,
+    "heroicLfgDungeonID": 226,
+    "hasHeroic": true,
+    "instanceMapID": 576,
+    "mapID": 520,
+    "mapFile": "TheNexus",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Borean Tundra",
+    "zoneMapID": 486,
+    "zoneMapFile": "BoreanTundra",
+    "portalCoord": {
+      "x": 0.2751,
+      "y": 0.2604
+    },
+    "entrance": {
+      "x": 0.14,
+      "y": 0.46
+    },
+    "aliases": [
+      "The Nexus"
+    ],
+    "description": "Within Coldarra's crystalline spires, Malygos's Blue Dragonflight redirects Azeroth's ley lines while holding Keristrasza captive.",
+    "minLevel": 69,
+    "maxLevel": 80,
+    "recLevel": 73,
+    "heroicLevel": 80,
+    "floorNames": [
+      "The Nexus"
+    ]
+  },
+  {
+    "id": "azjol_nerub",
+    "name": "Azjol-Nerub",
+    "expansion": 3,
+    "lfgDungeonID": 204,
+    "heroicLfgDungeonID": 241,
+    "hasHeroic": true,
+    "instanceMapID": 601,
+    "mapID": 533,
+    "mapFile": "AzjolNerub",
+    "floors": 3,
+    "defaultFloor": 3,
+    "continent": 4,
+    "zone": "Dragonblight",
+    "zoneMapID": 488,
+    "zoneMapFile": "Dragonblight",
+    "portalCoord": {
+      "x": 0.2593,
+      "y": 0.5086
+    },
+    "entrance": {
+      "x": 0.18,
+      "y": 0.26
+    },
+    "aliases": [
+      "Azjol-Nerub"
+    ],
+    "description": "The upper cavern kingdom of the fallen nerubian empire is ruled by undead crypt fiends and the Scourge traitor Anub'arak.",
+    "minLevel": 70,
+    "maxLevel": 80,
+    "recLevel": 74,
+    "heroicLevel": 80,
+    "floorNames": [
+      "The Gilded Gate",
+      "Hadronox's Lair",
+      "The Brood Pit"
+    ]
+  },
+  {
+    "id": "ahnkahet",
+    "name": "Ahn'kahet: The Old Kingdom",
+    "expansion": 3,
+    "lfgDungeonID": 218,
+    "heroicLfgDungeonID": 219,
+    "hasHeroic": true,
+    "instanceMapID": 619,
+    "mapID": 522,
+    "mapFile": "Ahnkahet",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Dragonblight",
+    "zoneMapID": 488,
+    "zoneMapFile": "Dragonblight",
+    "portalCoord": {
+      "x": 0.2848,
+      "y": 0.5174
+    },
+    "entrance": {
+      "x": 0.72,
+      "y": 0.16
+    },
+    "aliases": [
+      "Ahn'kahet: The Old Kingdom",
+      "Ahn'kahet"
+    ],
+    "description": "Deep beneath Azjol-Nerub, Twilight's Hammer cultists and faceless ones led by Herald Volazj awaken ancient Old God horrors.",
+    "minLevel": 71,
+    "maxLevel": 80,
+    "recLevel": 75,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Ahn'kahet"
+    ]
+  },
+  {
+    "id": "draktharon_keep",
+    "name": "Drak'Tharon Keep",
+    "expansion": 3,
+    "lfgDungeonID": 214,
+    "heroicLfgDungeonID": 215,
+    "hasHeroic": true,
+    "instanceMapID": 600,
+    "mapID": 534,
+    "mapFile": "DrakTharonKeep",
+    "floors": 2,
+    "continent": 4,
+    "zone": "Zul'Drak",
+    "zoneMapID": 490,
+    "zoneMapFile": "GrizzlyHills",
+    "portalCoord": {
+      "x": 0.1748,
+      "y": 0.2122
+    },
+    "entrance": {
+      "x": 0.62,
+      "y": 0.86
+    },
+    "aliases": [
+      "Drak'Tharon Keep"
+    ],
+    "description": "Once an impassable Drakkari troll bastion guarding Zul'Drak, Drak'Tharon Keep has fallen to Scourge undead and The Prophet Tharon'ja.",
+    "minLevel": 72,
+    "maxLevel": 80,
+    "recLevel": 75,
+    "heroicLevel": 80,
+    "floorNames": [
+      "The Vestibules of Drak'Tharon",
+      "Drak'Tharon Overlook"
+    ]
+  },
+  {
+    "id": "violet_hold",
+    "name": "The Violet Hold",
+    "expansion": 3,
+    "lfgDungeonID": 220,
+    "heroicLfgDungeonID": 221,
+    "hasHeroic": true,
+    "instanceMapID": 608,
+    "mapID": 536,
+    "mapFile": "VioletHold",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Dalaran",
+    "zoneMapID": 504,
+    "zoneMapFile": "Dalaran",
+    "portalCoord": {
+      "x": 0.6681,
+      "y": 0.6825
+    },
+    "entrance": {
+      "x": 0.5,
+      "y": 0.88
+    },
+    "aliases": [
+      "The Violet Hold",
+      "Violet Hold"
+    ],
+    "description": "The Kirin Tor's arcane prison in Dalaran is breached by blue dragons seeking to shatter its wards and unleash lethal inmates.",
+    "minLevel": 73,
+    "maxLevel": 80,
+    "recLevel": 76,
+    "heroicLevel": 80,
+    "floorNames": [
+      "The Violet Hold"
+    ]
+  },
+  {
+    "id": "gundrak",
+    "name": "Gundrak",
+    "expansion": 3,
+    "lfgDungeonID": 216,
+    "heroicLfgDungeonID": 217,
+    "hasHeroic": true,
+    "instanceMapID": 604,
+    "mapID": 530,
+    "mapFile": "Gundrak",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Zul'Drak",
+    "zoneMapID": 496,
+    "zoneMapFile": "ZulDrak",
+    "portalCoord": {
+      "x": 0.7614,
+      "y": 0.2099
+    },
+    "entrance": {
+      "x": 0.8,
+      "y": 0.6
+    },
+    "aliases": [
+      "Gundrak"
+    ],
+    "description": "In desperate defense against the Scourge, the Drakkari trolls of Gundrak slaughter their own Loa gods to absorb their primal power.",
+    "minLevel": 74,
+    "maxLevel": 80,
+    "recLevel": 78,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Gundrak"
+    ]
+  },
+  {
+    "id": "halls_of_stone",
+    "name": "Halls of Stone",
+    "expansion": 3,
+    "lfgDungeonID": 208,
+    "heroicLfgDungeonID": 213,
+    "hasHeroic": true,
+    "instanceMapID": 599,
+    "mapID": 526,
+    "mapFile": "Ulduar77",
+    "floors": 1,
+    "continent": 4,
+    "zone": "The Storm Peaks",
+    "zoneMapID": 495,
+    "zoneMapFile": "TheStormPeaks",
+    "portalCoord": {
+      "x": 0.3953,
+      "y": 0.2691
+    },
+    "entrance": {
+      "x": 0.2,
+      "y": 0.6
+    },
+    "aliases": [
+      "Halls of Stone"
+    ],
+    "description": "Accompany Brann Bronzebeard into Ulduar's ancient archival wing to uncover the truth of dwarven origins at the Tribunal of Ages.",
+    "minLevel": 75,
+    "maxLevel": 80,
+    "recLevel": 78,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Halls of Stone"
+    ]
+  },
+  {
+    "id": "halls_of_lightning",
+    "name": "Halls of Lightning",
+    "expansion": 3,
+    "lfgDungeonID": 207,
+    "heroicLfgDungeonID": 212,
+    "hasHeroic": true,
+    "instanceMapID": 602,
+    "mapID": 525,
+    "mapFile": "HallsofLightning",
+    "floors": 2,
+    "continent": 4,
+    "zone": "The Storm Peaks",
+    "zoneMapID": 495,
+    "zoneMapFile": "TheStormPeaks",
+    "portalCoord": {
+      "x": 0.4537,
+      "y": 0.214
+    },
+    "entrance": {
+      "x": 0.14,
+      "y": 0.56
+    },
+    "aliases": [
+      "Halls of Lightning"
+    ],
+    "description": "Within Ulduar's eastern stormforges, the fallen titan keeper Loken commands armies of iron dwarves and storm elementals.",
+    "minLevel": 77,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Unyielding Garrison",
+      "Walk of the Makers"
+    ]
+  },
+  {
+    "id": "the_oculus",
+    "name": "The Oculus",
+    "expansion": 3,
+    "lfgDungeonID": 206,
+    "heroicLfgDungeonID": 211,
+    "hasHeroic": true,
+    "instanceMapID": 578,
+    "mapID": 528,
+    "mapFile": "Nexus80",
+    "floors": 4,
+    "continent": 4,
+    "zone": "Borean Tundra",
+    "zoneMapID": 486,
+    "zoneMapFile": "BoreanTundra",
+    "portalCoord": {
+      "x": 0.2728,
+      "y": 0.232
+    },
+    "entrance": {
+      "x": 0.48,
+      "y": 0.9
+    },
+    "aliases": [
+      "The Oculus"
+    ],
+    "description": "High above the Nexus, players ride allied drakes through floating arcane rings to defeat Ley-Guardian Eregos.",
+    "minLevel": 77,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Band of Variance",
+      "Band of Acceleration",
+      "Band of Transmutation",
+      "Band of Alignment"
+    ]
+  },
+  {
+    "id": "culling_of_stratholme",
+    "name": "The Culling of Stratholme",
+    "expansion": 3,
+    "lfgDungeonID": 209,
+    "heroicLfgDungeonID": 210,
+    "hasHeroic": true,
+    "instanceMapID": 595,
+    "mapID": 521,
+    "mapFile": "CoTStratholme",
+    "floors": 2,
+    "usesTerrainMap": true,
+    "continent": 1,
+    "zone": "Tanaris",
+    "zoneMapID": 161,
+    "zoneMapFile": "Tanaris",
+    "portalCoord": {
+      "x": 0.6422,
+      "y": 0.5326
+    },
+    "entrance": {
+      "x": 0.3,
+      "y": 0.2
+    },
+    "aliases": [
+      "The Culling of Stratholme",
+      "Old Stratholme",
+      "CoT: Old Stratholme"
+    ],
+    "description": "Relive Arthas Menethil's fateful purging of Stratholme while thwarting the Infinite Dragonflight's plot to alter history.",
+    "minLevel": 77,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "The Road to Stratholme",
+      "Stratholme City"
+    ]
+  },
+  {
+    "id": "utgarde_pinnacle",
+    "name": "Utgarde Pinnacle",
+    "expansion": 3,
+    "lfgDungeonID": 203,
+    "heroicLfgDungeonID": 205,
+    "hasHeroic": true,
+    "instanceMapID": 575,
+    "mapID": 524,
+    "mapFile": "UtgardePinnacle",
+    "floors": 2,
+    "continent": 4,
+    "zone": "Howling Fjord",
+    "zoneMapID": 491,
+    "zoneMapFile": "HowlingFjord",
+    "portalCoord": {
+      "x": 0.5725,
+      "y": 0.4663
+    },
+    "entrance": {
+      "x": 0.2,
+      "y": 0.32
+    },
+    "aliases": [
+      "Utgarde Pinnacle"
+    ],
+    "description": "At the spire of Utgarde Keep, King Ymiron pledges his vrykul champions to the Lich King's service.",
+    "minLevel": 77,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Lower Pinnacle",
+      "Upper Pinnacle"
+    ]
+  },
+  {
+    "id": "trial_of_the_champion",
+    "name": "Trial of the Champion",
+    "expansion": 3,
+    "lfgDungeonID": 245,
+    "heroicLfgDungeonID": 249,
+    "hasHeroic": true,
+    "instanceMapID": 650,
+    "mapID": 542,
+    "mapFile": "TheArgentColiseum",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Icecrown",
+    "zoneMapID": 492,
+    "zoneMapFile": "IcecrownGlacier",
+    "portalCoord": {
+      "x": 0.7418,
+      "y": 0.2007
+    },
+    "entrance": {
+      "x": 0.5,
+      "y": 0.88
+    },
+    "aliases": [
+      "Trial of the Champion"
+    ],
+    "description": "Inside the Crusaders' Coliseum, heroes joust rival champions, face Argent Crusade trials, and confront The Black Knight.",
+    "minLevel": 80,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "The Argent Coliseum"
+    ]
+  },
+  {
+    "id": "forge_of_souls",
+    "name": "The Forge of Souls",
+    "expansion": 3,
+    "lfgDungeonID": 251,
+    "heroicLfgDungeonID": 252,
+    "hasHeroic": true,
+    "instanceMapID": 632,
+    "mapID": 601,
+    "mapFile": "TheForgeofSouls",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Icecrown",
+    "zoneMapID": 492,
+    "zoneMapFile": "IcecrownGlacier",
+    "portalCoord": {
+      "x": 0.5487,
+      "y": 0.8982
+    },
+    "entrance": {
+      "x": 0.14,
+      "y": 0.78
+    },
+    "aliases": [
+      "The Forge of Souls",
+      "Forge of Souls"
+    ],
+    "description": "The first wing of the Frozen Halls inside Icecrown Citadel, where Bronjahm and the Devourer of Souls harvest captive spirits.",
+    "minLevel": 80,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "The Forge of Souls"
+    ]
+  },
+  {
+    "id": "pit_of_saron",
+    "name": "Pit of Saron",
+    "expansion": 3,
+    "lfgDungeonID": 253,
+    "heroicLfgDungeonID": 254,
+    "hasHeroic": true,
+    "instanceMapID": 658,
+    "mapID": 602,
+    "mapFile": "PitofSaron",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Icecrown",
+    "zoneMapID": 492,
+    "zoneMapFile": "IcecrownGlacier",
+    "portalCoord": {
+      "x": 0.5476,
+      "y": 0.9172
+    },
+    "entrance": {
+      "x": 0.8,
+      "y": 0.78
+    },
+    "aliases": [
+      "Pit of Saron"
+    ],
+    "description": "An open-air saronite quarry within Icecrown Citadel overseen by Forgemaster Garfrost and Scourgelord Tyrannus.",
+    "minLevel": 80,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Pit of Saron"
+    ]
+  },
+  {
+    "id": "halls_of_reflection",
+    "name": "Halls of Reflection",
+    "expansion": 3,
+    "lfgDungeonID": 255,
+    "heroicLfgDungeonID": 256,
+    "hasHeroic": true,
+    "instanceMapID": 668,
+    "mapID": 603,
+    "mapFile": "HallsofReflection",
+    "floors": 1,
+    "continent": 4,
+    "zone": "Icecrown",
+    "zoneMapID": 492,
+    "zoneMapFile": "IcecrownGlacier",
+    "portalCoord": {
+      "x": 0.5533,
+      "y": 0.9084
+    },
+    "entrance": {
+      "x": 0.8,
+      "y": 0.78
+    },
+    "aliases": [
+      "Halls of Reflection"
+    ],
+    "description": "In the Lich King's private sanctuary housing Frostmourne, heroes survive waves of risen captains and flee Arthas himself.",
+    "minLevel": 80,
+    "maxLevel": 80,
+    "recLevel": 80,
+    "heroicLevel": 80,
+    "floorNames": [
+      "Halls of Reflection"
+    ]
+  }
+]

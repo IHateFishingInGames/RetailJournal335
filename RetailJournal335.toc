@@ -1,0 +1,30 @@
+## Interface: 30300
+## Title: Retail Journal 335
+## Notes: Retail-style Adventure Guide for WoW 3.3.5a (Classic, TBC, and WotLK Dungeons & Loot)
+## Author: RetailJournal335
+## Version: 1.0.0
+## SavedVariables: RetailJournal335DB
+## SavedVariablesPerCharacter: RetailJournal335CharDB
+
+Data\Schema.lua
+Data\ItemMeta.lua
+Data\Classic.lua
+Data\TBC.lua
+Data\WotLK.lua
+
+Core.lua
+
+Modules\ItemCache.lua
+Modules\SpecFilter.lua
+Modules\LockoutTracker.lua
+Modules\DungeonMapView.lua
+Modules\WorldMapHook.lua
+Modules\ZonePortalPins.lua
+
+UI\Widgets.lua
+UI\SearchBar.lua
+UI\BrowseView.lua
+UI\LootPanel.lua
+UI\AbilitiesPanel.lua
+UI\InstanceView.lua
+UI\MainFrame.lua
