@@ -2,6 +2,23 @@
 
 Retail-style Adventure Guide (Encounter Journal) and interactive Dungeon Map Boss Portrait Pins for **World of Warcraft 3.3.5a** (`## Interface: 30300`, Build `12340`, pure Blizzlike data).
 
+## Screenshots
+
+### Dungeon Browser (Classic, TBC & WotLK)
+![Dungeon Browser](Docs/screenshots/01_browse_view.jpg)
+
+### Boss Loot Tables, Abilities & Role Filters
+![Boss Loot & Role Filters](Docs/screenshots/02_boss_loot.jpg)
+
+### Global Search (Dungeons, Bosses & Items)
+![Global Search](Docs/screenshots/03_search.png)
+
+### Interactive Dungeon Map & Boss Pins
+![Dungeon Map](Docs/screenshots/04_dungeon_map.jpg)
+
+### World Map Multi-Wing Portal Selector
+![World Map Hub Selector](Docs/screenshots/05_worldmap_hub.jpg)
+
 ## Features
 - **All 61 LFG Dungeons (Classic, TBC, WotLK)**: Complete Classic dungeon & wing roster (29 entries), all 16 Burning Crusade dungeons (Normal & Heroic), and all 16 Wrath of the Lich King dungeons (Normal & Heroic), displayed as a 2-column browse grid with 61 dungeon photo banners.
 - **Unified Circular Boss Portrait Pins & Boss Icons Scaling**: 306 unified circular boss portraits framed in an antique-gold ring across the Boss Roster, Boss Header (with a `[3D]` `PlayerModel:SetCreature` toggle), embedded **Dungeon Map** tab, and `WorldMapDetailFrame` (with `Boss icons` `-` / `+` scale controls, multi-floor switching, and defeated badges).
