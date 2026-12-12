@@ -117,21 +117,43 @@ function verifyTGA(filePath) {
     return null;
 }
 
+function verifyBLP2(filePath) {
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 148) return 'File too small for BLP2 header';
+    if (buf.subarray(0, 4).toString('ascii') !== 'BLP2') return 'Missing BLP2 signature';
+    const compression = buf[8];
+    const alphaEnc = buf[10];
+    const width = buf.readUInt32LE(12);
+    const height = buf.readUInt32LE(16);
+    if (compression !== 2 && compression !== 1 && compression !== 3) return `Invalid compression ${compression}`;
+    if ((width & (width - 1)) !== 0 || (height & (height - 1)) !== 0) return `Non-power-of-two ${width}x${height}`;
+    const mip0Off = buf.readUInt32LE(20);
+    const mip0Sz = buf.readUInt32LE(84);
+    if (mip0Off < 148 || mip0Off + mip0Sz > buf.length) return `Invalid mip0 range (${mip0Off}+${mip0Sz} > ${buf.length})`;
+    if (compression === 2 && alphaEnc !== 0 && alphaEnc !== 1 && alphaEnc !== 7) return `Invalid DXT alphaEnc ${alphaEnc}`;
+    return null;
+}
+
 const uiTexDir = path.join(ROOT, 'Textures', 'UI');
 const mapTexDir = path.join(ROOT, 'Textures', 'Maps');
 const portraitTexDir = path.join(ROOT, 'Textures', 'Portraits');
 const bannerTexDir = path.join(ROOT, 'Textures', 'Banners');
-let texChecked = 0;
+let tgaChecked = 0, blpChecked = 0;
 for (const dir of [uiTexDir, mapTexDir, portraitTexDir, bannerTexDir]) {
     if (!fs.existsSync(dir)) { fail(`Missing texture dir: ${dir}`); continue; }
     for (const f of fs.readdirSync(dir)) {
-        if (!f.endsWith('.tga')) continue;
-        const err = verifyTGA(path.join(dir, f));
-        if (err) fail(`Invalid TGA ${f}: ${err}`);
-        texChecked++;
+        if (f.endsWith('.blp')) {
+            const err = verifyBLP2(path.join(dir, f));
+            if (err) fail(`Invalid BLP2 ${f}: ${err}`);
+            blpChecked++;
+        } else if (f.endsWith('.tga')) {
+            const err = verifyTGA(path.join(dir, f));
+            if (err) fail(`Invalid TGA ${f}: ${err}`);
+            tgaChecked++;
+        }
     }
 }
-pass(`Verified ${texChecked} TGA texture headers (32bpp uncompressed power-of-two)`);
+pass(`Verified ${blpChecked} BLP2 textures and ${tgaChecked} TGA textures (power-of-two)`);
 
 // Check addon texture paths referenced in Lua files
 const addonTexRefs = new Set();
@@ -146,12 +168,14 @@ for (const rel of tocFiles) {
     }
 }
 for (const texRel of addonTexRefs) {
-    const withExt = texRel.endsWith('.tga') ? texRel : texRel + '.tga';
-    if (!fs.existsSync(path.join(ROOT, withExt))) {
-        fail(`Missing referenced addon texture: ${withExt}`);
+    const hasExact = (texRel.endsWith('.blp') || texRel.endsWith('.tga')) && fs.existsSync(path.join(ROOT, texRel));
+    const hasBlp = fs.existsSync(path.join(ROOT, texRel + '.blp'));
+    const hasTga = fs.existsSync(path.join(ROOT, texRel + '.tga'));
+    if (!hasExact && !hasBlp && !hasTga) {
+        fail(`Missing referenced addon texture: ${texRel}.blp/.tga`);
     }
 }
-pass(`All ${addonTexRefs.size} literal addon texture references resolve to .tga files`);
+pass(`All ${addonTexRefs.size} literal addon texture references resolve to .blp/.tga files`);
 
 if (failures > 0) {
     console.error(`\nStatic validation FAILED with ${failures} issue(s).`);
