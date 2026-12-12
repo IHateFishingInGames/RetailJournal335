@@ -2,7 +2,7 @@
 ## Title: Retail Journal 335
 ## Notes: Retail-style Adventure Guide for WoW 3.3.5a (Classic, TBC, and WotLK Dungeons & Loot)
 ## Author: RetailJournal335
-## Version: 1.0.0
+## Version: 1.0.1
 ## SavedVariables: RetailJournal335DB
 ## SavedVariablesPerCharacter: RetailJournal335CharDB
 

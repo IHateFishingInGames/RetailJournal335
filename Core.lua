@@ -1,7 +1,7 @@
 local addonName, ns = ...
 ns = ns or {}
 ns.AddonName = addonName or "RetailJournal335"
-ns.Version = "1.0.0"
+ns.Version = "1.0.1"
 
 -- Expose global namespace cleanly for Bindings.xml and slash/macro entry points
 RetailJournal335 = ns
