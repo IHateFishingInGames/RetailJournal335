@@ -29,25 +29,26 @@ function AbilitiesPanel.ShowSpellTooltip(owner, ability)
         end
     end
 
+    local loc = ns.L
     if not usedHyperlink then
-        GameTooltip:SetText(ability.name or "Boss Mechanic", 1, 0.84, 0.36)
+        GameTooltip:SetText(ability.name or (loc and loc:T("BOSS_MECHANIC")) or "Boss Mechanic", 1, 0.84, 0.36)
     end
 
     if ability.description and ability.description ~= "" then
         if usedHyperlink then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("Encounter Guide:", 1, 0.82, 0)
+            GameTooltip:AddLine((loc and loc:T("ENCOUNTER_GUIDE")) or "Encounter Guide:", 1, 0.82, 0)
         end
         GameTooltip:AddLine(ability.description, 1, 1, 1, true)
     end
 
     if ability.roleMask and ability.roleMask < 7 then
         local roles = {}
-        if ns.Utils.HasAnyBit(ability.roleMask, 1) then table.insert(roles, "Tank") end
-        if ns.Utils.HasAnyBit(ability.roleMask, 2) then table.insert(roles, "Healer") end
-        if ns.Utils.HasAnyBit(ability.roleMask, 4) then table.insert(roles, "Damage") end
+        if ns.Utils.HasAnyBit(ability.roleMask, 1) then table.insert(roles, (loc and loc:T("ROLE_TANK")) or "Tank") end
+        if ns.Utils.HasAnyBit(ability.roleMask, 2) then table.insert(roles, (loc and loc:T("ROLE_HEALER")) or "Healer") end
+        if ns.Utils.HasAnyBit(ability.roleMask, 4) then table.insert(roles, (loc and loc:T("ROLE_DAMAGE")) or "Damage") end
         if #roles > 0 then
-            GameTooltip:AddLine("Role Focus: " .. table.concat(roles, ", "), 0.65, 0.85, 1.0)
+            GameTooltip:AddLine((loc and loc:T("ROLE_FOCUS", table.concat(roles, ", "))) or ("Role Focus: " .. table.concat(roles, ", ")), 0.65, 0.85, 1.0)
         end
     end
 
@@ -73,14 +74,16 @@ local function FormatFlagsText(flags)
     if not flags or #flags == 0 then
         return ""
     end
+    local loc = ns.L
     local parts = {}
     for _, f in ipairs(flags) do
+        local label = (loc and loc:Flag(f)) or f
         local c = FLAG_COLORS[f]
         if c then
             local hex = string.format("%02x%02x%02x", math.floor(c[1] * 255), math.floor(c[2] * 255), math.floor(c[3] * 255))
-            table.insert(parts, "|cff" .. hex .. "[" .. f .. "]|r")
+            table.insert(parts, "|cff" .. hex .. "[" .. label .. "]|r")
         else
-            table.insert(parts, "|cffc8bea8[" .. f .. "]|r")
+            table.insert(parts, "|cffc8bea8[" .. label .. "]|r")
         end
     end
     return table.concat(parts, " ")
@@ -233,14 +236,18 @@ function AbilitiesPanel.Create(parent, controller)
     end
 
     function frame:Refresh()
+        local loc = ns.L
+        if roleGroup and roleGroup.UpdateLabels then
+            roleGroup:UpdateLabels()
+        end
         for i = 1, #cards do
             cards[i]:Hide()
         end
 
         if not currentBoss then
-            emptyText:SetText("Select a boss from the roster to view encounter mechanics.")
+            emptyText:SetText((loc and loc:T("SELECT_BOSS_AB")) or "Select a boss from the roster to view encounter mechanics.")
             emptyText:Show()
-            countText:SetText("0 Mechanics")
+            countText:SetText((loc and loc:T("MECH_ZERO")) or "0 Mechanics")
             scrollChild:SetHeight(10)
             return
         end
@@ -250,24 +257,28 @@ function AbilitiesPanel.Create(parent, controller)
         FlattenAbilities(allAbilities, visible, 0)
 
         if #allAbilities == 0 then
-            emptyText:SetText("Overview encounter details not available for this boss.")
+            emptyText:SetText((loc and loc:T("NO_AB_DETAILS")) or "Overview encounter details not available for this boss.")
             emptyText:Show()
-            countText:SetText("0 Mechanics")
+            countText:SetText((loc and loc:T("MECH_ZERO")) or "0 Mechanics")
             scrollChild:SetHeight(10)
             return
         elseif #visible == 0 then
-            emptyText:SetText("No boss abilities match the selected role filter.")
+            emptyText:SetText((loc and loc:T("NO_AB_MATCH")) or "No boss abilities match the selected role filter.")
             emptyText:Show()
-            countText:SetText(string.format("0 of %d Mechanics", #allAbilities))
+            countText:SetText((loc and loc:T("MECH_OF", 0, #allAbilities)) or string.format("0 of %d Mechanics", #allAbilities))
             scrollChild:SetHeight(10)
             return
         end
 
         emptyText:Hide()
         if selectedRole == 7 then
-            countText:SetText(string.format("%d Mechanic%s", #visible, #visible == 1 and "" or "s"))
+            if loc then
+                countText:SetText(#visible == 1 and loc:T("MECH_COUNT_ONE", 1) or loc:T("MECH_COUNT", #visible))
+            else
+                countText:SetText(string.format("%d Mechanic%s", #visible, #visible == 1 and "" or "s"))
+            end
         else
-            countText:SetText(string.format("%d of %d Mechanics", #visible, #allAbilities))
+            countText:SetText((loc and loc:T("MECH_OF", #visible, #allAbilities)) or string.format("%d of %d Mechanics", #visible, #allAbilities))
         end
 
         local contentWidth = math.max(520, scrollChild:GetWidth())
@@ -284,12 +295,13 @@ function AbilitiesPanel.Create(parent, controller)
             card:SetPoint("TOPRIGHT", scrollChild, "TOPRIGHT", 0, -y)
 
             card.iconTex:SetTexture(ab.icon or W.TEX.FALLBACK_ICON)
-            card.title:SetText(ab.name or "Ability")
+            card.title:SetText(ab.name or ((loc and loc:T("ABILITY_FALLBACK")) or "Ability"))
             card.roleStrip:SetRoleMask(ab.roleMask)
 
             local flagsLine = FormatFlagsText(ab.flags)
             if ab.phase then
-                flagsLine = "|cffe0c470[Phase " .. tostring(ab.phase) .. "]|r " .. flagsLine
+                local phaseTxt = (loc and loc:T("PHASE_FMT", tostring(ab.phase))) or ("Phase " .. tostring(ab.phase))
+                flagsLine = "|cffe0c470[" .. phaseTxt .. "]|r " .. flagsLine
             end
 
             card.desc:ClearAllPoints()

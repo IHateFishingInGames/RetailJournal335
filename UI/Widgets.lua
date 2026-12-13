@@ -144,6 +144,30 @@ function Widgets.CreateRoleFilterGroup(parent, onChanged, options)
     local currentMask = 7
     local totalWidth = 0
 
+    local function UpdateButtonSizes()
+        local loc = ns.L
+        totalWidth = 0
+        for idx, btn in ipairs(buttons) do
+            local role = btn.roleDef
+            local text = (loc and loc:RoleName(role.key)) or role.label
+            local charLen = (loc and loc.Utf8Len and loc.Utf8Len(text)) or string.len(text)
+            local labelWidth = showLabels and (charLen * 6.8 + 10) or 4
+            local w = iconSize + labelWidth + 10
+            btn:SetWidth(w)
+            btn:ClearAllPoints()
+            if idx == 1 then
+                btn:SetPoint("LEFT", container, "LEFT", 0, 0)
+            else
+                btn:SetPoint("LEFT", buttons[idx - 1], "RIGHT", spacing, 0)
+            end
+            if btn.label then
+                btn.label:SetText(text)
+            end
+            totalWidth = totalWidth + w + (idx > 1 and spacing or 0)
+        end
+        container:SetWidth(totalWidth)
+    end
+
     for idx, role in ipairs(Widgets.ROLE_ORDER) do
         local labelWidth = showLabels and (string.len(role.label) * 6.4 + 8) or 4
         local w = iconSize + labelWidth + 10
@@ -195,12 +219,14 @@ function Widgets.CreateRoleFilterGroup(parent, onChanged, options)
         end)
 
         btn:SetScript("OnEnter", function(self)
+            local loc = ns.L
+            local rLabel = (loc and loc:RoleName(role.key)) or role.label
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText("Role Filter: " .. role.label, role.color[1], role.color[2], role.color[3])
+            GameTooltip:SetText((loc and loc:T("ROLE_FILTER_TT", rLabel)) or ("Role Filter: " .. rLabel), role.color[1], role.color[2], role.color[3])
             if role.mask == 7 then
-                GameTooltip:AddLine("Show entries for all roles.", 1, 1, 1)
+                GameTooltip:AddLine((loc and loc:T("ROLE_FILTER_ALL_DESC")) or "Show entries for all roles.", 1, 1, 1)
             else
-                GameTooltip:AddLine("Filter to " .. role.label .. " role entries.", 1, 1, 1)
+                GameTooltip:AddLine((loc and loc:T("ROLE_FILTER_ONE_DESC", rLabel)) or ("Filter to " .. rLabel .. " role entries."), 1, 1, 1)
             end
             GameTooltip:Show()
         end)
@@ -211,8 +237,9 @@ function Widgets.CreateRoleFilterGroup(parent, onChanged, options)
         table.insert(buttons, btn)
     end
 
-    container:SetWidth(totalWidth)
     container.buttons = buttons
+    container.UpdateLabels = UpdateButtonSizes
+    UpdateButtonSizes()
 
     function container:SetRoleMask(mask)
         currentMask = tonumber(mask) or 7

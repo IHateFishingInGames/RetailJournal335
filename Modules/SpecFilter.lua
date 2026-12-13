@@ -191,17 +191,18 @@ local function NormalizeSubClass(subClass)
     if type(subClass) ~= "string" or subClass == "" then
         return ""
     end
-    return SUBCLASS_ALIAS[string.lower(subClass)] or subClass
+    local canon = (ns.L and ns.L.CanonicalSubClass and ns.L:CanonicalSubClass(subClass)) or subClass
+    return SUBCLASS_ALIAS[string.lower(canon)] or canon
 end
 
 local function ExtractItemFields(itemMeta)
     if type(itemMeta) ~= "table" then
         return nil
     end
-    if itemMeta.equipLoc ~= nil or itemMeta.subClass ~= nil or itemMeta.roleMask ~= nil or itemMeta.classMask ~= nil or itemMeta.name ~= nil then
+    if itemMeta.equipLoc ~= nil or itemMeta.subClass ~= nil or itemMeta.canonicalSubClass ~= nil or itemMeta.roleMask ~= nil or itemMeta.classMask ~= nil or itemMeta.name ~= nil then
         return {
             equipLoc  = itemMeta.equipLoc or "",
-            subClass  = NormalizeSubClass(itemMeta.subClass),
+            subClass  = NormalizeSubClass(itemMeta.canonicalSubClass or itemMeta.subClass),
             classMask = itemMeta.classMask or 1023,
             roleMask  = itemMeta.roleMask or 7,
         }
@@ -216,6 +217,9 @@ local function ExtractItemFields(itemMeta)
 end
 
 function SpecFilter:GetClassName(classToken)
+    if ns.L and ns.L.ClassName then
+        return ns.L:ClassName(classToken)
+    end
     if not classToken or classToken == "ALL" then
         return "All Classes"
     end

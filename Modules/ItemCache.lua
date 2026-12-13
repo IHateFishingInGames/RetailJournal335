@@ -108,7 +108,7 @@ function ItemCache:GetItemData(itemID)
         fallbackIcon = GetItemIcon(id)
     end
 
-    local name = liveName or (meta and meta.name) or ("Item #" .. id)
+    local name = liveName or (meta and meta.name) or (ns.L and ns.L:T("ITEM_FALLBACK", id)) or ("Item #" .. id)
     local quality = liveQuality
     if quality == nil then
         quality = (meta and meta.quality) or 1
@@ -116,7 +116,12 @@ function ItemCache:GetItemData(itemID)
     local icon = liveIcon or fallbackIcon or (meta and meta.icon) or "Interface\\Icons\\INV_Misc_QuestionMark"
     local ilvl = liveIlvl or (meta and meta.ilvl) or 0
     local equipLoc = (liveEquipLoc and liveEquipLoc ~= "" and liveEquipLoc) or (meta and meta.equipLoc) or ""
-    local subClass = (liveSubClass and liveSubClass ~= "" and liveSubClass) or (meta and meta.subClass) or ""
+    local canonicalSubClass = (meta and meta.subClass)
+        or (ns.L and ns.L.CanonicalSubClass and ns.L:CanonicalSubClass(liveSubClass))
+        or liveSubClass
+        or ""
+    local subClass = (ns.L and ns.L.SubClass and ns.L:SubClass(canonicalSubClass, liveSubClass))
+        or ((liveSubClass and liveSubClass ~= "" and liveSubClass) or canonicalSubClass)
     local classMask = (meta and meta.classMask) or (ns.Schema and ns.Schema.CLASS_BIT and ns.Schema.CLASS_BIT.ALL) or 1023
     local roleMask = (meta and meta.roleMask) or (ns.Schema and ns.Schema.ROLE and ns.Schema.ROLE.ALL) or 7
 
@@ -131,6 +136,7 @@ function ItemCache:GetItemData(itemID)
         itemType = liveType,
         equipLoc = equipLoc,
         subClass = subClass,
+        canonicalSubClass = canonicalSubClass,
         classMask = classMask,
         roleMask = roleMask,
         cached = (liveName ~= nil),
@@ -146,15 +152,16 @@ function ItemCache:IsCached(itemID)
 end
 
 local function FormatRoleList(roleMask)
+    local loc = ns.L
     if not roleMask or roleMask >= 7 then
-        return "All Roles"
+        return loc and loc:T("ALL_ROLES") or "All Roles"
     end
     local roles = {}
-    if ns.Utils.HasAnyBit(roleMask, 1) then table.insert(roles, "Tank") end
-    if ns.Utils.HasAnyBit(roleMask, 2) then table.insert(roles, "Healer") end
-    if ns.Utils.HasAnyBit(roleMask, 4) then table.insert(roles, "Damage") end
+    if ns.Utils.HasAnyBit(roleMask, 1) then table.insert(roles, loc and loc:T("ROLE_TANK") or "Tank") end
+    if ns.Utils.HasAnyBit(roleMask, 2) then table.insert(roles, loc and loc:T("ROLE_HEALER") or "Healer") end
+    if ns.Utils.HasAnyBit(roleMask, 4) then table.insert(roles, loc and loc:T("ROLE_DAMAGE") or "Damage") end
     if #roles == 0 then
-        return "All Roles"
+        return loc and loc:T("ALL_ROLES") or "All Roles"
     end
     return table.concat(roles, ", ")
 end
@@ -181,23 +188,27 @@ local function RenderTooltipForItem(ownerFrame, id, anchor)
 
     local data = ItemCache:GetItemData(id)
     if data then
+        local loc = ns.L
         local r, g, b = ns.Utils.GetQualityColor(data.quality)
         GameTooltip:SetText(data.name, r, g, b)
         if data.ilvl and data.ilvl > 0 then
-            GameTooltip:AddLine(string.format("Item Level %d", data.ilvl), 1, 0.82, 0)
+            GameTooltip:AddLine(loc and loc:T("ITEM_LEVEL_FMT", data.ilvl) or string.format("Item Level %d", data.ilvl), 1, 0.82, 0)
         end
-        local slotText = (data.equipLoc ~= "" and _G[data.equipLoc]) or nil
-        if slotText and data.subClass ~= "" then
+        local slotText = nil
+        if data.equipLoc ~= "" then
+            slotText = (loc and loc:EquipLoc(data.equipLoc)) or _G[data.equipLoc]
+        end
+        if slotText and data.subClass ~= "" and GameTooltip.AddDoubleLine then
             GameTooltip:AddDoubleLine(slotText, data.subClass, 1, 1, 1, 1, 1, 1)
         elseif slotText then
             GameTooltip:AddLine(slotText, 1, 1, 1)
         elseif data.subClass ~= "" then
             GameTooltip:AddLine(data.subClass, 1, 1, 1)
         end
-        GameTooltip:AddLine("Roles: " .. FormatRoleList(data.roleMask), 0.75, 0.85, 1)
+        GameTooltip:AddLine(loc and loc:T("ROLES_LINE", FormatRoleList(data.roleMask)) or ("Roles: " .. FormatRoleList(data.roleMask)), 0.75, 0.85, 1)
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("Loading full item details from server...", 0.7, 0.7, 0.7)
-        GameTooltip:AddLine("Item ID: " .. id, 0.5, 0.5, 0.5)
+        GameTooltip:AddLine(loc and loc:T("ITEM_LOADING") or "Loading full item details from server...", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(loc and loc:T("ITEM_ID_FMT", id) or ("Item ID: " .. id), 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end
 end

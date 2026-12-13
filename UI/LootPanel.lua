@@ -8,9 +8,10 @@ local ROW_HEIGHT = 44
 local ROW_SPACING = 3
 
 local function FormatSlotAndSubClass(data)
+    local loc = ns.L
     local parts = {}
     if data.equipLoc and data.equipLoc ~= "" then
-        local locLabel = _G[data.equipLoc] or data.equipLoc
+        local locLabel = (loc and loc:EquipLoc(data.equipLoc)) or _G[data.equipLoc] or data.equipLoc
         table.insert(parts, locLabel)
     end
     if data.subClass and data.subClass ~= "" then
@@ -19,7 +20,7 @@ local function FormatSlotAndSubClass(data)
         end
     end
     if data.ilvl and data.ilvl > 0 then
-        table.insert(parts, "iLvl " .. data.ilvl)
+        table.insert(parts, (loc and loc:T("ILVL_FMT", data.ilvl)) or ("iLvl " .. data.ilvl))
     end
     return table.concat(parts, " | ")
 end
@@ -85,7 +86,7 @@ function LootPanel.Create(parent, controller)
 
     local lowerArmorLabel = filterBox:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     lowerArmorLabel:SetPoint("LEFT", lowerArmorCheck, "RIGHT", 2, 0)
-    lowerArmorLabel:SetText("Lower Armor")
+    lowerArmorLabel:SetText((ns.L and ns.L:T("LOWER_ARMOR")) or "Lower Armor")
 
     lowerArmorCheck:SetScript("OnClick", function(self)
         filterState.includeLowerArmor = self:GetChecked() and true or false
@@ -93,20 +94,22 @@ function LootPanel.Create(parent, controller)
         frame:Refresh()
     end)
     lowerArmorCheck:SetScript("OnEnter", function(self)
+        local loc = ns.L
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Include Lower Armor Tiers", 1, 0.82, 0)
-        GameTooltip:AddLine("Include equippable lower armor classes (for example, Cloth/Leather/Mail spell gear for Plate and Mail healers or casters).", 1, 1, 1, true)
+        GameTooltip:SetText((loc and loc:T("LOWER_ARMOR_TT_TITLE")) or "Include Lower Armor Tiers", 1, 0.82, 0)
+        GameTooltip:AddLine((loc and loc:T("LOWER_ARMOR_TT_DESC")) or "Include equippable lower armor classes (for example, Cloth/Leather/Mail spell gear for Plate and Mail healers or casters).", 1, 1, 1, true)
         GameTooltip:Show()
     end)
     lowerArmorCheck:SetScript("OnLeave", function()
         GameTooltip:Hide()
     end)
 
-    local resetBtn = W.CreateJournalButton(filterBox, 56, 22, "Reset")
+    local resetBtn = W.CreateJournalButton(filterBox, 64, 22, (ns.L and ns.L:T("RESET")) or "Reset")
     resetBtn:SetPoint("RIGHT", filterBox, "BOTTOMRIGHT", -6, 15)
 
     -- Populate Class/Spec Dropdown
     local function BuildClassDropdownOptions()
+        local loc = ns.L
         local opts = {}
         local pClass, pTab = "WARRIOR", 1
         if ns.SpecFilter and ns.SpecFilter.GetPlayerClassAndSpec then
@@ -114,12 +117,13 @@ function LootPanel.Create(parent, controller)
         end
         local pClassName = (ns.SpecFilter and ns.SpecFilter:GetClassName(pClass)) or pClass
         local pSpecInfo = ns.SpecFilter and ns.SpecFilter:GetSpecInfo(pClass, pTab)
-        local pSpecName = (pSpecInfo and pSpecInfo.name) or "Spec"
+        local pSpecRaw = (pSpecInfo and pSpecInfo.name) or "Spec"
+        local pSpecName = (loc and pSpecInfo and loc:SpecName(pSpecRaw, pTab)) or pSpecRaw
 
         table.insert(opts, {
             value = "MY_SPEC",
-            label = string.format("My Spec: %s (%s)", pClassName, pSpecName),
-            displayLabel = string.format("My: %s (%s)", pClassName, pSpecName),
+            label = (loc and loc:T("MY_SPEC_OPT", pClassName, pSpecName)) or string.format("My Spec: %s (%s)", pClassName, pSpecName),
+            displayLabel = (loc and loc:T("MY_SPEC_SHORT", pClassName, pSpecName)) or string.format("My: %s (%s)", pClassName, pSpecName),
             classToken = pClass,
             specTab = pTab,
             roleMask = (pSpecInfo and pSpecInfo.role) or 7,
@@ -127,8 +131,8 @@ function LootPanel.Create(parent, controller)
         })
         table.insert(opts, {
             value = "ALL",
-            label = "All Classes",
-            displayLabel = "All Classes",
+            label = (loc and loc:T("ALL_CLASSES")) or "All Classes",
+            displayLabel = (loc and loc:T("ALL_CLASSES")) or "All Classes",
             classToken = "ALL",
             specTab = nil,
             roleMask = 7,
@@ -146,8 +150,8 @@ function LootPanel.Create(parent, controller)
                 })
                 table.insert(opts, {
                     value = cls .. ":ALL",
-                    label = clsName .. " (All Specs)",
-                    displayLabel = clsName .. " (All)",
+                    label = (loc and loc:T("CLASS_ALL_SPECS", clsName)) or (clsName .. " (All Specs)"),
+                    displayLabel = (loc and loc:T("CLASS_ALL_SHORT", clsName)) or (clsName .. " (All)"),
                     classToken = cls,
                     specTab = nil,
                     roleMask = 7,
@@ -157,10 +161,11 @@ function LootPanel.Create(parent, controller)
                 local specs = ns.Schema.CLASS_SPECS and ns.Schema.CLASS_SPECS[cls]
                 if specs then
                     for _, sp in ipairs(specs) do
+                        local spName = (loc and loc:SpecName(sp.name, sp.tab)) or sp.name
                         table.insert(opts, {
                             value = cls .. ":" .. sp.tab,
-                            label = sp.name,
-                            displayLabel = clsName .. ": " .. sp.name,
+                            label = spName,
+                            displayLabel = clsName .. ": " .. spName,
                             classToken = cls,
                             specTab = sp.tab,
                             roleMask = sp.role,
@@ -175,18 +180,41 @@ function LootPanel.Create(parent, controller)
     end
 
     local function SyncClassDropdownDisplay()
+        local loc = ns.L
         if not filterState.classToken or filterState.classToken == "ALL" then
-            classDropdown:SetSelected("ALL", "All Classes")
+            classDropdown:SetSelected("ALL", (loc and loc:T("ALL_CLASSES")) or "All Classes")
             return
         end
         local clsName = (ns.SpecFilter and ns.SpecFilter:GetClassName(filterState.classToken)) or filterState.classToken
         if filterState.specTab then
             local sp = ns.SpecFilter and ns.SpecFilter:GetSpecInfo(filterState.classToken, filterState.specTab)
-            local spName = (sp and sp.name) or ("Spec " .. filterState.specTab)
+            local spName = (sp and ((loc and loc:SpecName(sp.name, filterState.specTab)) or sp.name))
+                or ((loc and loc:T("SPEC_N", filterState.specTab)) or ("Spec " .. filterState.specTab))
             classDropdown:SetSelected(filterState.classToken .. ":" .. filterState.specTab, clsName .. ": " .. spName)
         else
-            classDropdown:SetSelected(filterState.classToken .. ":ALL", clsName .. " (All)")
+            classDropdown:SetSelected(filterState.classToken .. ":ALL", (loc and loc:T("CLASS_ALL_SHORT", clsName)) or (clsName .. " (All)"))
         end
+    end
+
+    local function SyncSlotDropdown()
+        local loc = ns.L
+        local slotOpts = {}
+        local selLabel = nil
+        if ns.Schema and ns.Schema.SLOT_FILTERS then
+            for _, slot in ipairs(ns.Schema.SLOT_FILTERS) do
+                local lbl = (loc and loc:SlotLabel(slot.key, slot.label)) or slot.label
+                table.insert(slotOpts, {
+                    value = slot.key,
+                    label = lbl,
+                    displayLabel = lbl,
+                })
+                if slot.key == filterState.slotKey then
+                    selLabel = lbl
+                end
+            end
+        end
+        slotDropdown:SetOptions(slotOpts)
+        slotDropdown:SetSelected(filterState.slotKey, selLabel)
     end
 
     classDropdown:SetOptions(BuildClassDropdownOptions())
@@ -204,19 +232,7 @@ function LootPanel.Create(parent, controller)
     end)
     SyncClassDropdownDisplay()
 
-    -- Populate Slot Dropdown
-    local slotOpts = {}
-    if ns.Schema and ns.Schema.SLOT_FILTERS then
-        for _, slot in ipairs(ns.Schema.SLOT_FILTERS) do
-            table.insert(slotOpts, {
-                value = slot.key,
-                label = slot.label,
-                displayLabel = slot.label,
-            })
-        end
-    end
-    slotDropdown:SetOptions(slotOpts)
-    slotDropdown:SetSelected(filterState.slotKey, nil)
+    SyncSlotDropdown()
     slotDropdown:SetOnSelect(function(val)
         filterState.slotKey = val or "ALL"
         SaveFilterState()
@@ -224,6 +240,7 @@ function LootPanel.Create(parent, controller)
     end)
 
     resetBtn:SetScript("OnClick", function()
+        local loc = ns.L
         filterState.roleMask = 7
         filterState.classToken = "ALL"
         filterState.specTab = nil
@@ -231,7 +248,7 @@ function LootPanel.Create(parent, controller)
         filterState.includeLowerArmor = false
         roleGroup:SetRoleMask(7)
         lowerArmorCheck:SetChecked(false)
-        slotDropdown:SetSelected("ALL", "All Slots")
+        slotDropdown:SetSelected("ALL", (loc and loc:T("ALL_SLOTS")) or "All Slots")
         SyncClassDropdownDisplay()
         SaveFilterState()
         frame:Refresh()
@@ -263,10 +280,11 @@ function LootPanel.Create(parent, controller)
 
         local subStr = FormatSlotAndSubClass(data)
         if isAllBossMode and entry.bossName then
+            local dispBoss = (ns.L and ns.L:BossName({ name = entry.bossName })) or entry.bossName
             if subStr ~= "" then
-                subStr = entry.bossName .. " | " .. subStr
+                subStr = dispBoss .. " | " .. subStr
             else
-                subStr = entry.bossName
+                subStr = dispBoss
             end
         end
         row.sub:SetText(subStr)
@@ -382,7 +400,7 @@ function LootPanel.Create(parent, controller)
                 else
                     ns.ItemCache:WarmItem(itemID, true)
                     if ns.Print then
-                        ns.Print("Fetching item link from server; Shift-Click again in a moment.")
+                        ns.Print((ns.L and ns.L:T("ITEM_FETCH_LINK")) or "Fetching item link from server; Shift-Click again in a moment.")
                     end
                 end
             elseif wantDress then
@@ -391,7 +409,7 @@ function LootPanel.Create(parent, controller)
                 elseif data and DressUpItemLink then
                     ns.ItemCache:WarmItem(itemID, true)
                     if ns.Print then
-                        ns.Print("Fetching item model from server; Ctrl-Click again in a moment.")
+                        ns.Print((ns.L and ns.L:T("ITEM_FETCH_MODEL")) or "Fetching item model from server; Ctrl-Click again in a moment.")
                     end
                 end
             elseif self.isAllBossMode and self.entry.bossID and currentInstance then
@@ -416,15 +434,31 @@ function LootPanel.Create(parent, controller)
         self:Refresh()
     end
 
+    function frame:ApplyLocalization()
+        local loc = ns.L
+        if roleGroup and roleGroup.UpdateLabels then
+            roleGroup:UpdateLabels()
+        end
+        lowerArmorLabel:SetText((loc and loc:T("LOWER_ARMOR")) or "Lower Armor")
+        resetBtn:SetLabelText((loc and loc:T("RESET")) or "Reset")
+        resetBtn:SetWidth(math.max(58, ((loc and loc.Utf8Len and loc.Utf8Len(resetBtn.label:GetText() or "")) or 5) * 6.8 + 16))
+        emptyText:SetText((loc and loc:T("NO_LOOT_MATCH")) or "No loot items match your current filters.")
+        classDropdown:SetOptions(BuildClassDropdownOptions())
+        SyncClassDropdownDisplay()
+        SyncSlotDropdown()
+    end
+
     function frame:Refresh()
+        local loc = ns.L
         for i = 1, #rows do
             rows[i]:Hide()
         end
         activeRowsByItemID = {}
 
         if not currentInstance then
+            emptyText:SetText((loc and loc:T("NO_LOOT_MATCH")) or "No loot items match your current filters.")
             emptyText:Show()
-            countText:SetText("0 items")
+            countText:SetText((loc and loc:T("ITEMS_ZERO")) or "0 items")
             return
         end
 
@@ -471,7 +505,7 @@ function LootPanel.Create(parent, controller)
             ns.ItemCache:WarmList(warmIds)
         end
 
-        countText:SetText(string.format("Showing %d of %d items", #filtered, #rawEntries))
+        countText:SetText((loc and loc:T("SHOWING_ITEMS", #filtered, #rawEntries)) or string.format("Showing %d of %d items", #filtered, #rawEntries))
 
         if #filtered == 0 then
             emptyText:Show()
@@ -507,6 +541,12 @@ function LootPanel.Create(parent, controller)
     end
 
     if ns.Events then
+        ns.Events:Register("LOCALE_CHANGED", function()
+            frame:ApplyLocalization()
+            if frame:IsVisible() then
+                frame:Refresh()
+            end
+        end)
         ns.Events:Register("ITEM_CACHED", function(itemID)
             if not frame:IsVisible() then
                 return

@@ -7,8 +7,8 @@ ns.Version = "1.0.1"
 RetailJournal335 = ns
 
 -- Blizzard Key Binding localization headers
-BINDING_HEADER_RETAILJOURNAL335 = "Retail Journal 335"
-BINDING_NAME_TOGGLERETAILJOURNAL335 = "Toggle Adventure Guide"
+BINDING_HEADER_RETAILJOURNAL335 = (ns.L and ns.L:T("BIND_HEADER")) or "Retail Journal 335"
+BINDING_NAME_TOGGLERETAILJOURNAL335 = (ns.L and ns.L:T("BIND_TOGGLE")) or "Toggle Adventure Guide"
 
 -------------------------------------------------------------------------------
 -- Internal Event Bus (ns.Events)
@@ -104,6 +104,27 @@ function Utils.HasAnyBit(a, b)
         b = math.floor(b / 2)
     end
     return false
+end
+
+function Utils.Utf8Len(str)
+    if ns.L and ns.L.Utf8Len then
+        return ns.L.Utf8Len(str)
+    end
+    return type(str) == "string" and string.len(str) or 0
+end
+
+function Utils.Utf8Sub(str, i, j)
+    if ns.L and ns.L.Utf8Sub then
+        return ns.L.Utf8Sub(str, i, j)
+    end
+    return type(str) == "string" and string.sub(str, i, j) or ""
+end
+
+function Utils.Utf8Lower(str)
+    if ns.L and ns.L.Utf8Lower then
+        return ns.L.Utf8Lower(str)
+    end
+    return type(str) == "string" and string.lower(str) or ""
 end
 
 function Utils.Trim(str)
@@ -286,16 +307,29 @@ end
 
 function Utils.GetDifficultyLabel(inst, difficulty, short)
     local diff = Utils.NormalizeDifficulty(inst, difficulty)
+    local loc = ns.L
     if Utils.IsRaidInstance(inst) then
         local diffs = Utils.GetInstanceDifficulties(inst)
         if #diffs == 1 then
             local sz = tonumber(inst.maxPlayers) or 25
+            if loc then
+                return loc:T(short and "PLAYER_SIZE_SHORT" or "PLAYER_SIZE_LONG", sz)
+            end
             return short and (tostring(sz) .. "P") or (tostring(sz) .. "-Player")
         elseif #diffs == 2 then
-            if short then
-                return (diff == 2) and "25P" or "10P"
+            local p = (diff == 2) and 25 or 10
+            if loc then
+                return loc:T(short and "PLAYER_SIZE_SHORT" or "PLAYER_SIZE_LONG", p)
             end
-            return (diff == 2) and "25-Player" or "10-Player"
+            return short and (tostring(p) .. "P") or (tostring(p) .. "-Player")
+        end
+        if loc then
+            local mapShort = { [1] = "RAID_10N_SHORT", [2] = "RAID_25N_SHORT", [3] = "RAID_10H_SHORT", [4] = "RAID_25H_SHORT" }
+            local mapLong  = { [1] = "RAID_10N",       [2] = "RAID_25N",       [3] = "RAID_10H",       [4] = "RAID_25H" }
+            local key = (short and mapShort[diff]) or (not short and mapLong[diff])
+            if key then
+                return loc:T(key)
+            end
         end
         if short then
             return (ns.Schema and ns.Schema.RAID_DIFFICULTY_SHORT and ns.Schema.RAID_DIFFICULTY_SHORT[diff]) or tostring(diff)
@@ -303,7 +337,13 @@ function Utils.GetDifficultyLabel(inst, difficulty, short)
         return (ns.Schema and ns.Schema.RAID_DIFFICULTY_NAMES and ns.Schema.RAID_DIFFICULTY_NAMES[diff]) or tostring(diff)
     end
     if diff == 2 then
+        if loc then
+            return loc:T(short and "HEROIC_SHORT" or "HEROIC")
+        end
         return short and "H" or "Heroic"
+    end
+    if loc then
+        return loc:T(short and "NORMAL_SHORT" or "NORMAL")
     end
     return short and "N" or "Normal"
 end
@@ -317,13 +357,14 @@ function Utils.FormatLevelRange(inst)
     end
     local minLvl = inst.levelMin or inst.minLevel or (type(inst.levels) == "table" and inst.levels[1])
     local maxLvl = inst.levelMax or inst.maxLevel or (type(inst.levels) == "table" and inst.levels[2])
+    local loc = ns.L
     if minLvl and maxLvl then
         if minLvl == maxLvl then
-            return string.format("Level %d", minLvl)
+            return loc and loc:T("LEVEL_SINGLE", minLvl) or string.format("Level %d", minLvl)
         end
-        return string.format("Levels %d - %d", minLvl, maxLvl)
+        return loc and loc:T("LEVEL_RANGE", minLvl, maxLvl) or string.format("Levels %d - %d", minLvl, maxLvl)
     elseif minLvl then
-        return string.format("Level %d+", minLvl)
+        return loc and loc:T("LEVEL_PLUS", minLvl) or string.format("Level %d+", minLvl)
     end
     return ""
 end
@@ -447,7 +488,7 @@ function Utils.GetBossLoot(boss, difficulty)
     return results
 end
 
-local function NormalizeAbilityEntry(raw)
+local function NormalizeAbilityEntry(raw, inst, boss)
     if type(raw) ~= "table" then
         return nil
     end
@@ -456,7 +497,9 @@ local function NormalizeAbilityEntry(raw)
     if spellID and spellID > 0 and GetSpellInfo then
         spellName, _, spellIcon = GetSpellInfo(spellID)
     end
-    local name = raw.name or spellName or (spellID and ("Spell #" .. spellID)) or "Unknown Ability"
+    local rawName = raw.name
+    local name = (ns.L and ns.L:AbilityName(spellID, rawName, spellName))
+        or rawName or spellName or (spellID and ("Spell #" .. spellID)) or "Unknown Ability"
     local icon = raw.icon or spellIcon or "Interface\\Icons\\INV_Misc_QuestionMark"
     if type(icon) == "string" and not string.find(icon, "[\\/]") then
         icon = "Interface\\Icons\\" .. icon
@@ -501,19 +544,22 @@ local function NormalizeAbilityEntry(raw)
     if type(rawChildren) == "table" and #rawChildren > 0 then
         children = {}
         for _, sub in ipairs(rawChildren) do
-            local normSub = NormalizeAbilityEntry(sub)
+            local normSub = NormalizeAbilityEntry(sub, inst, boss)
             if normSub then
                 table.insert(children, normSub)
             end
         end
     end
 
+    local rawDesc = raw.description or raw.desc or raw.summary or ""
+    local desc = (ns.L and ns.L:AbilityDesc(inst, boss, spellID, rawName, rawDesc)) or rawDesc
+
     return {
         spellID = spellID,
         name = name,
         icon = icon,
         roleMask = roleMask,
-        description = raw.description or raw.desc or raw.summary or "",
+        description = desc,
         phase = raw.phase,
         heroicOnly = (raw.heroicOnly == true or raw.difficulty == 2),
         flags = flags,
@@ -534,7 +580,7 @@ function Utils.GetBossAbilities(boss, difficulty, inst)
     local resolvedInst = inst or (boss.instanceID and ns.Data and ns.Data.InstanceByID and ns.Data.InstanceByID[boss.instanceID])
     local isHeroic = Utils.IsHeroicDifficulty(resolvedInst, wantedDiff)
     for _, raw in ipairs(rawList) do
-        local norm = NormalizeAbilityEntry(raw)
+        local norm = NormalizeAbilityEntry(raw, resolvedInst, boss)
         if norm then
             if not (norm.heroicOnly and not isHeroic) then
                 table.insert(out, norm)
@@ -561,24 +607,27 @@ function Utils.GetInstanceZoneLabel(inst)
     if not inst then
         return ""
     end
+    local raw = nil
     if type(inst.zone) == "string" and inst.zone ~= "" then
-        return inst.zone
-    end
-    if type(inst.zoneName) == "string" and inst.zoneName ~= "" then
-        return inst.zoneName
-    end
-    if type(inst.location) == "string" and inst.location ~= "" then
-        return inst.location
-    end
-    if type(inst.outdoorZone) == "string" and inst.outdoorZone ~= "" then
-        return inst.outdoorZone
+        raw = inst.zone
+    elseif type(inst.zoneName) == "string" and inst.zoneName ~= "" then
+        raw = inst.zoneName
+    elseif type(inst.location) == "string" and inst.location ~= "" then
+        raw = inst.location
+    elseif type(inst.outdoorZone) == "string" and inst.outdoorZone ~= "" then
+        raw = inst.outdoorZone
     elseif type(inst.outdoorZone) == "table" and inst.outdoorZone.name then
-        return inst.outdoorZone.name
+        raw = inst.outdoorZone.name
+    elseif type(inst.portal) == "table" and inst.portal.zoneName then
+        raw = inst.portal.zoneName
     end
-    if type(inst.portal) == "table" and inst.portal.zoneName then
-        return inst.portal.zoneName
+    if not raw or raw == "" then
+        return ""
     end
-    return ""
+    if ns.L and ns.L.InstZone then
+        return ns.L:InstZone(inst, raw)
+    end
+    return raw
 end
 
 function Utils.FindCurrentPlayerInstance()
@@ -705,6 +754,10 @@ local function InitSavedVariables()
     if db.lastExpansion == nil then db.lastExpansion = 3 end
     if db.lastDifficulty == nil then db.lastDifficulty = 1 end
     if db.mapPinScale == nil then db.mapPinScale = 0.90 end
+    if db.locale == nil then db.locale = "auto" end
+    if ns.L and ns.L.SyncSavedLocale then
+        ns.L:SyncSavedLocale()
+    end
     if type(db.lockouts) ~= "table" then db.lockouts = {} end
     if type(db.filterState) ~= "table" then
         db.filterState = {
@@ -839,13 +892,14 @@ local function CreateMinimapButton()
     end)
 
     btn:SetScript("OnEnter", function(self)
+        local loc = ns.L
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("Adventure Guide", 1, 0.82, 0)
-        GameTooltip:AddLine("RetailJournal335", 0.7, 0.7, 0.7)
+        GameTooltip:SetText(loc and loc:T("ADVENTURE_GUIDE") or "Adventure Guide", 1, 0.82, 0)
+        GameTooltip:AddLine(loc and loc:T("ADDON_TITLE_FULL") or "RetailJournal335", 0.7, 0.7, 0.7)
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("Left-Click: Toggle Adventure Guide", 1, 1, 1)
-        GameTooltip:AddLine("Right-Click: Open Current Dungeon", 1, 1, 1)
-        GameTooltip:AddLine("Drag: Move Minimap Button", 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(loc and loc:T("MM_LEFT") or "Left-Click: Toggle Adventure Guide", 1, 1, 1)
+        GameTooltip:AddLine(loc and loc:T("MM_RIGHT") or "Right-Click: Open Current Dungeon", 1, 1, 1)
+        GameTooltip:AddLine(loc and loc:T("MM_DRAG") or "Drag: Move Minimap Button", 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)
 
@@ -868,14 +922,16 @@ end
 -------------------------------------------------------------------------------
 local function PrintMsg(msg)
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
-        DEFAULT_CHAT_FRAME:AddMessage("|cffd9b44a[Adventure Guide]|r " .. tostring(msg))
+        local prefix = (ns.L and ns.L:T("CHAT_PREFIX")) or "|cffd9b44a[Adventure Guide]|r "
+        DEFAULT_CHAT_FRAME:AddMessage(prefix .. tostring(msg))
     end
 end
 ns.Print = PrintMsg
 
 local function HandleSlashCommand(input)
     local msg = Utils.Trim(input or "")
-    local lower = string.lower(msg)
+    local lower = Utils.Utf8Lower(msg)
+    local loc = ns.L
 
     if msg == "" then
         ns.UI:Toggle()
@@ -883,12 +939,12 @@ local function HandleSlashCommand(input)
     end
 
     if lower == "help" or lower == "?" then
-        PrintMsg("Commands: /ej | /journal | /rj | /retailjournal")
-        PrintMsg("  /rj              - Toggle Adventure Guide")
-        PrintMsg("  /rj search <txt> - Search bosses, dungeons, or items")
-        PrintMsg("  /rj minimap      - Toggle minimap button")
-        PrintMsg("  /rj reset        - Reset window & minimap positions")
-        PrintMsg("  /rj <name>       - Jump to matching dungeon")
+        PrintMsg(loc and loc:T("CMD_HEADER") or "Commands: /ej | /journal | /rj | /retailjournal")
+        PrintMsg(loc and loc:T("CMD_TOGGLE") or "  /rj              - Toggle Adventure Guide")
+        PrintMsg(loc and loc:T("CMD_SEARCH") or "  /rj search <txt> - Search bosses, dungeons, or items")
+        PrintMsg(loc and loc:T("CMD_MINIMAP") or "  /rj minimap      - Toggle minimap button")
+        PrintMsg(loc and loc:T("CMD_RESET") or "  /rj reset        - Reset window & minimap positions")
+        PrintMsg(loc and loc:T("CMD_JUMP") or "  /rj <name>       - Jump to matching dungeon")
         return
     elseif lower == "minimap" then
         if RetailJournal335DB then
@@ -896,10 +952,10 @@ local function HandleSlashCommand(input)
             if minimapButton then
                 if RetailJournal335DB.minimapHidden then
                     minimapButton:Hide()
-                    PrintMsg("Minimap button hidden. Run /rj minimap to restore.")
+                    PrintMsg(loc and loc:T("MINIMAP_HIDDEN") or "Minimap button hidden. Run /rj minimap to restore.")
                 else
                     minimapButton:Show()
-                    PrintMsg("Minimap button shown.")
+                    PrintMsg(loc and loc:T("MINIMAP_SHOWN") or "Minimap button shown.")
                 end
             end
         end
@@ -917,7 +973,7 @@ local function HandleSlashCommand(input)
         if ns.UI._controller and ns.UI._controller.ResetPosition then
             ns.UI._controller:ResetPosition()
         end
-        PrintMsg("Positions reset to defaults.")
+        PrintMsg(loc and loc:T("POS_RESET") or "Positions reset to defaults.")
         return
     end
 
@@ -927,10 +983,17 @@ local function HandleSlashCommand(input)
         return
     end
 
-    -- Try direct instance name match first
+    -- Try direct instance name match across English and localized instance names
     if ns.Data and ns.Data.Instances then
         for _, inst in ipairs(ns.Data.Instances) do
-            if inst.name and string.find(string.lower(inst.name), lower, 1, true) then
+            if loc and loc.AllInstanceNames then
+                for _, candName in ipairs(loc:AllInstanceNames(inst)) do
+                    if string.find(Utils.Utf8Lower(candName), lower, 1, true) then
+                        ns.UI:OpenInstance(inst.id, "bosses")
+                        return
+                    end
+                end
+            elseif inst.name and string.find(string.lower(inst.name), lower, 1, true) then
                 ns.UI:OpenInstance(inst.id, "bosses")
                 return
             end

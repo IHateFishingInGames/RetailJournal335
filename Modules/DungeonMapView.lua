@@ -71,7 +71,7 @@ function DungeonMapView:Create(parent)
     local showWorldMapBtn = CreateFrame("Button", nil, header, "UIPanelButtonTemplate")
     showWorldMapBtn:SetSize(136, 22)
     showWorldMapBtn:SetPoint("TOPRIGHT", header, "TOPRIGHT", -2, -4)
-    showWorldMapBtn:SetText("Show on World Map")
+    showWorldMapBtn:SetText((ns.L and ns.L:T("SHOW_ON_WORLD_MAP")) or "Show on World Map")
     showWorldMapBtn:SetScript("OnClick", function()
         widget:OpenOnWorldMap()
     end)
@@ -118,7 +118,8 @@ function DungeonMapView:Create(parent)
     -- Boss icon scale control (- 90% +) matching the example Dungeon Map layout
     local scaleLabel = footer:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     scaleLabel:SetPoint("CENTER", footer, "CENTER", -34, 0)
-    scaleLabel:SetText("Boss icons:")
+    scaleLabel:SetText((ns.L and ns.L:T("BOSS_ICONS")) or "Boss icons:")
+    widget.scaleLabel = scaleLabel
 
     local scaleMinusBtn = CreateFrame("Button", nil, footer, "UIPanelButtonTemplate")
     scaleMinusBtn:SetSize(20, 18)
@@ -207,7 +208,7 @@ function DungeonMapView:Create(parent)
 
     local emptyText = canvasHost:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     emptyText:SetPoint("CENTER", canvasHost, "CENTER", 0, 0)
-    emptyText:SetText("Select a dungeon to view its map.")
+    emptyText:SetText((ns.L and ns.L:T("MAP_EMPTY")) or "Select a dungeon to view its map.")
     emptyText:Hide()
     widget.emptyText = emptyText
 
@@ -435,8 +436,12 @@ function DungeonMapView:Create(parent)
                 btn:SetHeight(20)
                 self.floorButtons[btnIdx] = btn
             end
-            btn:SetWidth(usePaging and 54 or 64)
-            btn:SetText((usePaging and "F" or "Floor ") .. tostring(f))
+            local loc = ns.L
+            local btnText = usePaging
+                and (loc and loc:T("FLOOR_SHORT_N", f) or ("F" .. tostring(f)))
+                or (loc and loc:T("FLOOR_N", f) or ("Floor " .. tostring(f)))
+            btn:SetWidth(usePaging and 54 or 68)
+            btn:SetText(btnText)
             btn:ClearAllPoints()
             btn:SetPoint("LEFT", anchorLeft, anchorPoint, btnIdx == 1 and (usePaging and 4 or 0) or 4, 0)
 
@@ -579,9 +584,20 @@ function DungeonMapView:Create(parent)
     end
 
     function widget:Refresh()
+        local loc = ns.L
+        if self.showWorldMapBtn then
+            self.showWorldMapBtn:SetText((loc and loc:T("SHOW_ON_WORLD_MAP")) or "Show on World Map")
+        end
+        if self.scaleLabel then
+            self.scaleLabel:SetText((loc and loc:T("BOSS_ICONS")) or "Boss icons:")
+        end
+        if self.emptyText then
+            self.emptyText:SetText((loc and loc:T("MAP_EMPTY")) or "Select a dungeon to view its map.")
+        end
+
         local inst = self.instanceID and ns.Data and ns.Data.InstanceByID and ns.Data.InstanceByID[self.instanceID]
         if not inst then
-            self.titleText:SetText("Adventure Guide Map")
+            self.titleText:SetText((loc and loc:T("MAP_HEADER_DEFAULT")) or "Adventure Guide Map")
             self.floorText:SetText("")
             self.progressText:SetText("")
             self.sourceText:SetText("")
@@ -610,8 +626,8 @@ function DungeonMapView:Create(parent)
             self.currentFloor = 1
         end
 
-        self.titleText:SetText(inst.name or "Unknown Instance")
-        self.floorText:SetText((h and h:GetFloorName(inst, self.currentFloor)) or ("Floor " .. tostring(self.currentFloor)))
+        self.titleText:SetText((loc and loc:InstName(inst)) or inst.name or "Unknown Instance")
+        self.floorText:SetText((h and h:GetFloorName(inst, self.currentFloor)) or (loc and loc:FloorName(inst, self.currentFloor)) or ("Floor " .. tostring(self.currentFloor)))
         self:UpdateFloorButtons(inst, totalFloors)
 
         local useTiles = (h and h:HasTileMapAvailable(inst)) or false
@@ -626,9 +642,9 @@ function DungeonMapView:Create(parent)
             end
             local expId = (ns.Utils and ns.Utils.NormalizeExpansion and ns.Utils.NormalizeExpansion(inst)) or inst.expansion
             if expId == 3 and inst.mapFile ~= "OnyxiasLair" then
-                self.sourceText:SetText("Source: Native WotLK WorldMap")
+                self.sourceText:SetText((loc and loc:T("SRC_NATIVE_WOTLK")) or "Source: Native WotLK WorldMap")
             else
-                self.sourceText:SetText("Source: WDM Map Patch")
+                self.sourceText:SetText((loc and loc:T("SRC_WDM_PATCH")) or "Source: WDM Map Patch")
             end
         else
             for _, tile in ipairs(self.tiles) do
@@ -644,9 +660,9 @@ function DungeonMapView:Create(parent)
             self.fallbackTex:SetTexture(fbPath)
             self.fallbackTex:Show()
             if isSchematic then
-                self.sourceText:SetText("Source: Blizzard Parchment Layout")
+                self.sourceText:SetText((loc and loc:T("SRC_BLIZZ_PARCHMENT")) or "Source: Blizzard Parchment Layout")
             else
-                self.sourceText:SetText("Source: Parchment Map")
+                self.sourceText:SetText((loc and loc:T("SRC_PARCHMENT")) or "Source: Parchment Map")
             end
         end
 
@@ -691,7 +707,7 @@ function DungeonMapView:Create(parent)
 
         if ns.LockoutTracker and ns.LockoutTracker.GetInstanceProgress then
             local def, tot = ns.LockoutTracker:GetInstanceProgress(inst.id, diff)
-            self.progressText:SetText(string.format("Bosses Defeated: %d / %d", def, tot))
+            self.progressText:SetText(loc and loc:T("BOSSES_DEFEATED_FMT", def, tot) or string.format("Bosses Defeated: %d / %d", def, tot))
         else
             self.progressText:SetText("")
         end
@@ -748,6 +764,11 @@ function DungeonMapView:Create(parent)
     if ns.Events and type(ns.Events.Register) == "function" then
         ns.Events:Register("LOCKOUT_UPDATED", function()
             if widget.instanceID and widget.frame:IsShown() then
+                widget:Refresh()
+            end
+        end)
+        ns.Events:Register("LOCALE_CHANGED", function()
+            if widget.frame:IsShown() then
                 widget:Refresh()
             end
         end)

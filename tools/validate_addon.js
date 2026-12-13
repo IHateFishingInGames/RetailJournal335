@@ -109,9 +109,10 @@ for (const rel of tocFiles) {
     if (!rel.toLowerCase().endsWith('.lua')) continue;
     const abs = path.join(ROOT, rel.replace(/\\/g, path.sep));
     const src = fs.readFileSync(abs, 'utf8');
+    const astSrc = fs.readFileSync(abs, 'latin1');
     let ast;
     try {
-        ast = luaparse.parse(src, { luaVersion: '5.1', scope: true, locations: true, encodingMode: 'x-user-defined' });
+        ast = luaparse.parse(astSrc, { luaVersion: '5.1', scope: true, locations: true, encodingMode: 'pseudo-latin1' });
     } catch (e) {
         fail(`Lua 5.1 syntax error in ${rel}: ${e.message}`);
         continue;

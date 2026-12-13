@@ -104,9 +104,10 @@ local function BuildMainFrame()
     emblemRing:SetSize(34, 34)
     emblemRing:SetPoint("CENTER", emblemIcon, "CENTER", 0, 0)
 
+    local loc = ns.L
     local titleText = header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     titleText:SetPoint("LEFT", emblemIcon, "RIGHT", 10, 1)
-    titleText:SetText("Dungeon Journal")
+    titleText:SetText((loc and loc:T("ADDON_TITLE")) or "Dungeon Journal")
     titleText:SetTextColor(1.0, 0.85, 0.36)
 
     local closeBtn = CreateFrame("Button", nil, header, "UIPanelCloseButton")
@@ -124,9 +125,48 @@ local function BuildMainFrame()
     local activeBossID = nil
     local activeTab = "loot"
 
+    -- Compact Header Language Selector Dropdown (Auto / English / Русский / Español)
+    local langDropdown = W.CreateSimpleDropdown(header, 96, 22)
+    langDropdown:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
+    langDropdown:SetScript("OnEnter", function(self)
+        local lObj = ns.L
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText((lObj and lObj:T("LANG_TT_TITLE")) or "Language", 1, 0.82, 0)
+        GameTooltip:AddLine((lObj and lObj:T("LANG_TT_DESC")) or "Switch interface and journal language immediately.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    langDropdown:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    local function SyncLanguageDropdown()
+        local lObj = ns.L
+        if not lObj then
+            langDropdown:SetSelected("enUS", "English")
+            return
+        end
+        local pref = lObj:GetPreferredLocale()
+        local active = lObj:GetActiveLocale()
+        local clientName = lObj:GetLocaleNativeName(lObj:GetClientLocale())
+        langDropdown:SetOptions({
+            { value = "auto", label = lObj:T("LANG_AUTO_FULL", clientName), displayLabel = lObj:GetLocaleNativeName(active) },
+            { value = "enUS", label = "English", displayLabel = "English" },
+            { value = "ruRU", label = "Русский", displayLabel = "Русский" },
+            { value = "esES", label = "Español", displayLabel = "Español" },
+        })
+        langDropdown:SetSelected(pref, lObj:GetLocaleNativeName(active))
+    end
+
+    langDropdown:SetOnSelect(function(val)
+        if ns.L and ns.L.SetLocale then
+            ns.L:SetLocale(val)
+        end
+    end)
+    SyncLanguageDropdown()
+
     -- Global Search Bar
     local searchBar = ns.SearchBar.Create(header, controller)
-    searchBar:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
+    searchBar:SetPoint("RIGHT", langDropdown, "LEFT", -8, 0)
 
     -- Expansion Tabs Row
     local tabRow = CreateFrame("Frame", nil, main)
@@ -142,7 +182,7 @@ local function BuildMainFrame()
     }
     local prevTab = nil
     for _, ed in ipairs(expDefs) do
-        local tb = W.CreateTabButton(tabRow, ed.width, 26, ed.label)
+        local tb = W.CreateTabButton(tabRow, ed.width, 26, (loc and loc:ExpName(ed.id)) or ed.label)
         if not prevTab then
             tb:SetPoint("LEFT", tabRow, "LEFT", 0, 0)
         else
@@ -190,15 +230,18 @@ local function BuildMainFrame()
             end
         end
 
+        local lObj = ns.L
         local items = {}
         table.insert(items, {
-            text = "Home",
+            text = (lObj and lObj:T("HOME")) or "Home",
             onClick = function()
                 controller:OpenBrowse(activeExpansion)
             end,
         })
 
-        local expName = (ns.Schema and ns.Schema.EXPANSION_NAMES and ns.Schema.EXPANSION_NAMES[activeExpansion]) or "Dungeons"
+        local expName = (lObj and lObj:ExpName(activeExpansion))
+            or (ns.Schema and ns.Schema.EXPANSION_NAMES and ns.Schema.EXPANSION_NAMES[activeExpansion])
+            or "Dungeons"
         table.insert(items, {
             text = expName,
             onClick = function()
@@ -208,7 +251,7 @@ local function BuildMainFrame()
 
         if activeView == "instance" and activeInstance then
             table.insert(items, {
-                text = activeInstance.name or "Instance",
+                text = (lObj and lObj:InstName(activeInstance)) or activeInstance.name or "Instance",
                 onClick = function()
                     controller:OpenInstance(activeInstance.id, "bosses")
                 end,
@@ -218,7 +261,7 @@ local function BuildMainFrame()
                 local bossName = nil
                 for _, b in ipairs(activeInstance.bosses) do
                     if b.id == activeBossID then
-                        bossName = b.name
+                        bossName = (lObj and lObj:BossName(b)) or b.name
                         break
                     end
                 end
@@ -230,7 +273,7 @@ local function BuildMainFrame()
                 end
             elseif activeBossID == nil and activeTab ~= "map" then
                 table.insert(items, {
-                    text = "All Loot",
+                    text = (lObj and lObj:T("ALL_LOOT")) or "All Loot",
                     onClick = nil,
                 })
             end
@@ -441,6 +484,30 @@ local function BuildMainFrame()
             ns.ItemCache:HideTooltip()
         end
     end)
+
+    function controller:ApplyLocalization()
+        local lObj = ns.L
+        titleText:SetText((lObj and lObj:T("ADDON_TITLE")) or "Dungeon Journal")
+        for _, def in ipairs(expDefs) do
+            if expansionTabs[def.id] and expansionTabs[def.id].SetLabelText then
+                expansionTabs[def.id]:SetLabelText((lObj and lObj:ExpName(def.id)) or def.label)
+            end
+        end
+        SyncLanguageDropdown()
+        searchBar:ApplyLocalization()
+        UpdateBreadcrumbs()
+        if activeView == "browse" and browseView and browseView.Refresh then
+            browseView:Refresh()
+        elseif activeView == "instance" and instanceView and instanceView.Refresh then
+            instanceView:Refresh()
+        end
+    end
+
+    if ns.Events and type(ns.Events.Register) == "function" then
+        ns.Events:Register("LOCALE_CHANGED", function()
+            controller:ApplyLocalization()
+        end)
+    end
 
     controller.frame = main
     return controller

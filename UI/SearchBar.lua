@@ -17,20 +17,23 @@ local function RebuildIndex()
         return
     end
 
+    local loc = ns.L
+    local toLower = (loc and loc.Utf8Lower) or string.lower
     local expNames = (ns.Schema and ns.Schema.EXPANSION_NAMES) or {}
 
     for _, inst in ipairs(ns.Data.Instances) do
         local expId = ns.Utils.NormalizeExpansion(inst)
-        local expName = expNames[expId] or ""
-        local instTypeLabel = inst.isRaid and "Raid" or "Dungeon"
-        local instName = inst.name or "Unknown Instance"
+        local expName = (loc and loc:ExpName(expId)) or expNames[expId] or ""
+        local instTypeLabel = inst.isRaid and ((loc and loc:T("SEARCH_TAG_RAID")) or "Raid") or ((loc and loc:T("SEARCH_TAG_DUNGEON")) or "Dungeon")
+        local instName = (loc and loc:InstName(inst)) or inst.name or ((loc and loc:T("UNKNOWN_INSTANCE")) or "Unknown Instance")
+        local instSearchNames = (loc and loc.AllInstanceNames and table.concat(loc:AllInstanceNames(inst), " ")) or instName
 
         table.insert(searchIndex, {
             kind = "instance",
             isRaid = inst.isRaid and true or false,
             name = instName,
-            lowerName = string.lower(instName),
-            lowerSub = string.lower(expName .. " " .. ns.Utils.GetInstanceZoneLabel(inst)),
+            lowerName = toLower(instSearchNames),
+            lowerSub = toLower(expName .. " " .. ns.Utils.GetInstanceZoneLabel(inst) .. " " .. (inst.zoneName or "")),
             instanceID = inst.id,
             icon = ns.Widgets.TEX.PORTAL_DUNGEON,
             subtitle = (expName ~= "" and (expName .. " " .. instTypeLabel)) or instTypeLabel,
@@ -39,16 +42,17 @@ local function RebuildIndex()
         if inst.bosses then
             local diffs = ns.Utils.GetInstanceDifficulties(inst)
             for _, boss in ipairs(inst.bosses) do
-                local bossName = boss.name or "Unknown Boss"
+                local bossName = (loc and loc:BossName(boss)) or boss.name or ((loc and loc:T("UNKNOWN_BOSS")) or "Unknown Boss")
+                local bossSearchNames = (loc and loc.AllBossNames and table.concat(loc:AllBossNames(boss), " ")) or bossName
                 table.insert(searchIndex, {
                     kind = "boss",
                     name = bossName,
-                    lowerName = string.lower(bossName),
-                    lowerSub = string.lower(instName),
+                    lowerName = toLower(bossSearchNames),
+                    lowerSub = toLower(instSearchNames),
                     instanceID = inst.id,
                     bossID = boss.id,
                     icon = ns.Utils.GetBossPortrait(boss),
-                    subtitle = "Boss - " .. instName,
+                    subtitle = (loc and loc:T("SEARCH_SUB_BOSS", instName)) or ("Boss - " .. instName),
                 })
 
                 local bossItemSeen = {}
@@ -58,14 +62,14 @@ local function RebuildIndex()
                         local itemID = lootEntry.itemID
                         if not bossItemSeen[itemID] then
                             local data = ns.ItemCache and ns.ItemCache:GetItemData(itemID)
-                            local itemName = (data and data.name) or ("Item #" .. itemID)
+                            local itemName = (data and data.name) or (loc and loc:T("ITEM_FALLBACK", itemID)) or ("Item #" .. itemID)
                             local diffTag = (#diffs > 1 and (d > 1 or inst.isRaid)) and (" [" .. ns.Utils.GetDifficultyLabel(inst, d, true) .. "]") or ""
                             local entry = {
                                 kind = "item",
                                 itemID = itemID,
                                 name = itemName,
-                                lowerName = string.lower(itemName),
-                                lowerSub = string.lower(bossName .. " " .. instName),
+                                lowerName = toLower(itemName),
+                                lowerSub = toLower(bossSearchNames .. " " .. instSearchNames),
                                 quality = (data and data.quality) or 1,
                                 icon = (data and data.icon) or ns.Widgets.TEX.FALLBACK_ICON,
                                 instanceID = inst.id,
@@ -137,7 +141,7 @@ function SearchBar.Create(parent, controller)
 
     local placeholder = container:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     placeholder:SetPoint("LEFT", editBox, "LEFT", 2, 0)
-    placeholder:SetText("Search instances, bosses, loot...")
+    placeholder:SetText((ns.L and ns.L:T("SEARCH_PLACEHOLDER")) or "Search instances, bosses, loot...")
 
     local clearBtn = CreateFrame("Button", nil, container)
     clearBtn:SetSize(16, 16)
@@ -257,7 +261,7 @@ function SearchBar.Create(parent, controller)
         placeholder:Hide()
         clearBtn:Show()
 
-        if string.len(query) < 2 then
+        if ns.Utils.Utf8Len(query) < 2 then
             popup:Hide()
             return
         end
@@ -267,7 +271,7 @@ function SearchBar.Create(parent, controller)
         end
 
         local tokens = {}
-        for tok in string.gmatch(string.lower(query), "%S+") do
+        for tok in string.gmatch(ns.Utils.Utf8Lower(query), "%S+") do
             table.insert(tokens, tok)
         end
         if #tokens == 0 then
@@ -293,11 +297,12 @@ function SearchBar.Create(parent, controller)
         local total = #matches
         local shown = math.min(total, MAX_VISIBLE_RESULTS)
 
+        local loc = ns.L
         if shown == 0 then
             for i = 1, MAX_VISIBLE_RESULTS do
                 resultRows[i]:Hide()
             end
-            footerText:SetText("No matches found for \"" .. query .. "\"")
+            footerText:SetText((loc and loc:T("SEARCH_NO_MATCH", query)) or ("No matches found for \"" .. query .. "\""))
             popup:SetHeight(36)
             popup:Show()
             return
@@ -315,18 +320,18 @@ function SearchBar.Create(parent, controller)
                     local r, g, b = ns.Utils.GetQualityColor(entry.quality)
                     row.title:SetTextColor(r, g, b)
                     row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-                    row.tag:SetText("Item")
+                    row.tag:SetText((loc and loc:T("SEARCH_TAG_ITEM")) or "Item")
                     row.tag:SetTextColor(0.75, 0.72, 0.65)
                     table.insert(warmIds, entry.itemID)
                 elseif entry.kind == "boss" then
                     row.title:SetTextColor(1.0, 0.86, 0.45)
                     row.icon:SetTexCoord(0.02, 0.98, 0.02, 0.98)
-                    row.tag:SetText("Boss")
+                    row.tag:SetText((loc and loc:T("SEARCH_TAG_BOSS")) or "Boss")
                     row.tag:SetTextColor(0.95, 0.55, 0.35)
                 else
                     row.title:SetTextColor(0.95, 0.92, 0.85)
                     row.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-                    row.tag:SetText(entry.isRaid and "Raid" or "Dungeon")
+                    row.tag:SetText(entry.isRaid and ((loc and loc:T("SEARCH_TAG_RAID")) or "Raid") or ((loc and loc:T("SEARCH_TAG_DUNGEON")) or "Dungeon"))
                     row.tag:SetTextColor(0.45, 0.82, 1.0)
                 end
                 row.title:SetText(entry.name)
@@ -343,9 +348,13 @@ function SearchBar.Create(parent, controller)
         end
 
         if total > shown then
-            footerText:SetText(string.format("Showing %d of %d matches", shown, total))
+            footerText:SetText((loc and loc:T("SEARCH_SHOWING", shown, total)) or string.format("Showing %d of %d matches", shown, total))
         else
-            footerText:SetText(string.format("%d match%s", total, total == 1 and "" or "es"))
+            if loc then
+                footerText:SetText(total == 1 and loc:T("SEARCH_ONE") or loc:T("SEARCH_MANY", total))
+            else
+                footerText:SetText(string.format("%d match%s", total, total == 1 and "" or "es"))
+            end
         end
 
         popup:SetHeight(12 + shown * 35 + 22)
@@ -393,13 +402,27 @@ function SearchBar.Create(parent, controller)
             end
             for _, entry in ipairs(entries) do
                 entry.name = data.name
-                entry.lowerName = string.lower(data.name)
+                entry.lowerName = ns.Utils.Utf8Lower(data.name)
                 entry.quality = data.quality
                 entry.icon = data.icon
             end
             if popup:IsShown() then
                 RunSearch()
             end
+        end)
+    end
+
+    function container:ApplyLocalization()
+        placeholder:SetText((ns.L and ns.L:T("SEARCH_PLACEHOLDER")) or "Search instances, bosses, loot...")
+        searchIndex = nil
+        if popup:IsShown() then
+            RunSearch()
+        end
+    end
+
+    if ns.Events then
+        ns.Events:Register("LOCALE_CHANGED", function()
+            container:ApplyLocalization()
         end)
     end
 

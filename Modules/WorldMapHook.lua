@@ -146,15 +146,22 @@ end
 
 function WorldMapHook:GetFloorName(inst, floorNum)
     local f = tonumber(floorNum) or 1
+    local rawName = nil
     if inst and type(inst.floors) == "table" then
         local entry = inst.floors[f]
         if type(entry) == "string" and entry ~= "" then
-            return entry
+            rawName = entry
         elseif type(entry) == "table" and entry.name and entry.name ~= "" then
-            return entry.name
+            rawName = entry.name
         end
     end
-    if inst and inst.mapFile and inst.mapFile ~= "" then
+    if rawName then
+        if ns.L and ns.L.FloorName then
+            return ns.L:FloorName(inst, f, rawName)
+        end
+        return rawName
+    end
+    if inst and inst.mapFile and inst.mapFile ~= "" and (not ns.L or ns.L:GetActiveLocale() == ns.L:GetClientLocale()) then
         local isFlat = (inst.flatMap ~= nil) and inst.flatMap or KNOWN_FLAT_MAPS[inst.mapFile]
         local usesTerrain = (inst.usesTerrainMap ~= nil) and inst.usesTerrainMap or KNOWN_TERRAIN_MAPS[inst.mapFile]
         local suffix = usesTerrain and (f - 1) or f
@@ -165,6 +172,9 @@ function WorldMapHook:GetFloorName(inst, floorNum)
         if type(_G) == "table" and type(_G[globalKey]) == "string" and _G[globalKey] ~= "" then
             return _G[globalKey]
         end
+    end
+    if ns.L and ns.L.T then
+        return ns.L:T("FLOOR_N", f)
     end
     return "Floor " .. tostring(f)
 end
@@ -289,15 +299,18 @@ function WorldMapHook:ShowBossTooltip(pin, useWorldMapTooltip)
         return
     end
 
+    local loc = ns.L
     tooltip:SetOwner(pin, "ANCHOR_RIGHT")
     tooltip:ClearLines()
-    tooltip:SetText(pin.boss.name or "Unknown Boss", 1.0, 0.82, 0.0)
+    tooltip:SetText((loc and loc:BossName(pin.boss)) or pin.boss.name or "Unknown Boss", 1.0, 0.82, 0.0)
 
-    if pin.boss.title and pin.boss.title ~= "" then
-        tooltip:AddLine(pin.boss.title, 0.85, 0.85, 0.85, true)
+    local bossTitle = (loc and loc:BossTitle(pin.boss)) or pin.boss.title
+    if bossTitle and bossTitle ~= "" then
+        tooltip:AddLine(bossTitle, 0.85, 0.85, 0.85, true)
     end
 
-    local summary = pin.boss.roleSummary or pin.boss.overview or pin.boss.summary or pin.boss.description
+    local summary = (loc and loc:BossOverview(pin.inst, pin.boss))
+        or pin.boss.roleSummary or pin.boss.overview or pin.boss.summary or pin.boss.description
     if summary and summary ~= "" then
         tooltip:AddLine(" ")
         tooltip:AddLine(summary, 0.82, 0.82, 0.78, true)
@@ -307,11 +320,11 @@ function WorldMapHook:ShowBossTooltip(pin, useWorldMapTooltip)
         and ns.LockoutTracker:IsBossDefeated(pin.inst.id, pin.boss.id, pin.difficulty)
     tooltip:AddLine(" ")
     if defeated then
-        tooltip:AddLine("Status: Defeated", 0.20, 0.90, 0.30)
+        tooltip:AddLine((loc and loc:T("STATUS_DEFEATED")) or "Status: Defeated", 0.20, 0.90, 0.30)
     else
-        tooltip:AddLine("Status: Available", 1.0, 0.82, 0.20)
+        tooltip:AddLine((loc and loc:T("STATUS_AVAILABLE")) or "Status: Available", 1.0, 0.82, 0.20)
     end
-    tooltip:AddLine("Click to view loot & encounter guide", 0.40, 0.80, 1.0)
+    tooltip:AddLine((loc and loc:T("CLICK_VIEW_GUIDE")) or "Click to view loot & encounter guide", 0.40, 0.80, 1.0)
     tooltip:Show()
 end
 
@@ -693,22 +706,36 @@ function WorldMapHook:UpdateApproxLocation(event)
     local wingGroup = self:GetSharedWingGroup(curInst)
     local searchInsts = (wingGroup and #wingGroup > 0) and wingGroup or { curInst }
 
+    local loc = ns.L
+    local toLower = (loc and loc.Utf8Lower) or string.lower
     if event == "PLAYER_TARGET_CHANGED" and type(UnitName) == "function" then
         local tName = UnitName("target")
         if tName and tName ~= "" then
-            local targetLower = tName:lower()
+            local targetLower = toLower(tName)
             for _, candidate in ipairs(searchInsts) do
                 if candidate.bosses then
                     for _, boss in ipairs(candidate.bosses) do
-                        if boss.name and boss.name:lower() == targetLower and boss.x and boss.y then
+                        local matched = false
+                        if boss.name and toLower(boss.name) == targetLower then
+                            matched = true
+                        elseif loc and loc.AllBossNames then
+                            for _, bn in ipairs(loc:AllBossNames(boss)) do
+                                if toLower(bn) == targetLower then
+                                    matched = true
+                                    break
+                                end
+                            end
+                        end
+                        if matched and boss.x and boss.y then
                             local fl = boss.floor or candidate.defaultFloor or 1
+                            local bDisplay = (loc and loc:BossName(boss)) or boss.name
                             self._approxLoc = {
                                 instanceID = candidate.id,
                                 instanceMapID = candidate.instanceMapID,
                                 floor = fl,
                                 x = boss.x,
                                 y = boss.y,
-                                label = "Near " .. boss.name,
+                                label = (loc and loc:T("NEAR_BOSS", bDisplay)) or ("Near " .. bDisplay),
                             }
                             self.indoorFallbackFloor = fl
                             if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() and self._fallbackActive then
@@ -731,12 +758,21 @@ function WorldMapHook:UpdateApproxLocation(event)
         subZone = GetMinimapZoneText() or ""
     end
     if subZone ~= "" then
-        local subLower = subZone:lower()
+        local subLower = toLower(subZone)
         for _, candidate in ipairs(searchInsts) do
             if type(candidate.floors) == "table" then
                 for flIdx, flInfo in ipairs(candidate.floors) do
                     local flName = type(flInfo) == "table" and flInfo.name or flInfo
-                    if type(flName) == "string" and flName ~= "" and flName:lower() == subLower then
+                    local matchedFl = (type(flName) == "string" and flName ~= "" and toLower(flName) == subLower)
+                    if not matchedFl and type(flName) == "string" and flName ~= "" and loc and loc.AllFloorNames then
+                        for _, lf in ipairs(loc:AllFloorNames(flName)) do
+                            if toLower(lf) == subLower then
+                                matchedFl = true
+                                break
+                            end
+                        end
+                    end
+                    if matchedFl then
                         self.indoorFallbackFloor = flIdx
                         local cx, cy = 0.5, 0.5
                         if candidate.bosses then
@@ -761,7 +797,7 @@ function WorldMapHook:UpdateApproxLocation(event)
                             floor = flIdx,
                             x = cx,
                             y = cy,
-                            label = "Subzone: " .. subZone,
+                            label = (loc and loc:T("SUBZONE_FMT", subZone)) or ("Subzone: " .. subZone),
                         }
                         if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() and self._fallbackActive then
                             self:RefreshPins()
@@ -782,7 +818,7 @@ function WorldMapHook:UpdateApproxLocation(event)
             floor = defFl,
             x = curInst.entrance.x,
             y = curInst.entrance.y,
-            label = "Instance Entrance",
+            label = (loc and loc:T("INSTANCE_ENTRANCE")) or "Instance Entrance",
         }
     end
 end
@@ -958,13 +994,14 @@ function WorldMapHook:UpdateWingBar(instList, selectedInst)
             end
             self.wingBar.buttons[i] = btn
         end
-        local label = inst.name or inst.id
-        local short = label:match("^[^%-]+%-%s*(.+)$")
+        local label = (ns.L and ns.L:InstName(inst)) or inst.name or inst.id
+        local short = label:match("^[^%-]+%-%s*(.+)$") or label:match("^.-%s+\226\128\148%s+(.+)$")
         if short and #instList >= 3 then
             label = short
         end
         btn:SetText(label)
-        btn:SetWidth(math.max(96, math.min(200, (#label * 7) + 22)))
+        local charCount = (ns.L and ns.L.Utf8Len and ns.L.Utf8Len(label)) or #label
+        btn:SetWidth(math.max(96, math.min(200, (charCount * 7) + 22)))
         btn:ClearAllPoints()
         if not prevBtn then
             btn:SetPoint("LEFT", self.wingBar, "LEFT", 0, 0)
@@ -1014,8 +1051,8 @@ function WorldMapHook:EnsureToggleButtons()
     end
 
     local guideBtn = CreateFrame("Button", "RetailJournal335WorldMapButton", WorldMapFrame, "UIPanelButtonTemplate")
-    guideBtn:SetSize(116, 22)
-    guideBtn:SetText("Adventure Guide")
+    guideBtn:SetSize(124, 22)
+    guideBtn:SetText((ns.L and ns.L:T("ADVENTURE_GUIDE")) or "Adventure Guide")
     guideBtn:SetScript("OnClick", function()
         local activeInsts = WorldMapHook:ResolveActiveWorldMapInstances()
         local targetInst = WorldMapHook._activeFallbackInst or WorldMapHook:GetSelectedWingInstance(activeInsts)
@@ -1028,8 +1065,8 @@ function WorldMapHook:EnsureToggleButtons()
     end)
 
     local fallbackBtn = CreateFrame("Button", "RetailJournal335WorldMapFallbackButton", WorldMapFrame, "UIPanelButtonTemplate")
-    fallbackBtn:SetSize(104, 22)
-    fallbackBtn:SetText("Zone Map")
+    fallbackBtn:SetSize(112, 22)
+    fallbackBtn:SetText((ns.L and ns.L:T("ZONE_MAP")) or "Zone Map")
     fallbackBtn:Hide()
     fallbackBtn:SetScript("OnClick", function()
         if WorldMapHook.forcedFallback then
@@ -1220,16 +1257,20 @@ function WorldMapHook:RefreshPins()
         end
     end
 
+    if self.guideButton then
+        self.guideButton:SetText((ns.L and ns.L:T("ADVENTURE_GUIDE")) or "Adventure Guide")
+    end
     if self.fallbackToggleButton then
         if (indoorNeedsFallback or self.forcedFallback) and not useNativePins then
             self.fallbackToggleButton:Show()
-            self.fallbackToggleButton:SetText(fallbackInst and "Zone Map" or "Dungeon Map")
+            self.fallbackToggleButton:SetText((ns.L and ns.L:T(fallbackInst and "ZONE_MAP" or "DUNGEON_MAP")) or (fallbackInst and "Zone Map" or "Dungeon Map"))
         else
             self.fallbackToggleButton:Hide()
         end
     end
 
     if fallbackInst then
+        local loc = ns.L
         self._fallbackActive = true
         self._activeFallbackInst = fallbackInst
         local wingGroup = self:GetSharedWingGroup(fallbackInst)
@@ -1242,11 +1283,11 @@ function WorldMapHook:RefreshPins()
 
         local texPath, isSchematic = self:GetFallbackMapTexturePath(fallbackInst, fallbackFloor)
         self.fallbackOverlay.mapCanvas.mapTex:SetTexture(texPath)
-        self.fallbackOverlay.titleText:SetText(fallbackInst.name .. " - " .. self:GetFloorName(fallbackInst, fallbackFloor))
+        self.fallbackOverlay.titleText:SetText(((loc and loc:InstName(fallbackInst)) or fallbackInst.name) .. " - " .. self:GetFloorName(fallbackInst, fallbackFloor))
         if isSchematic then
-            self.fallbackOverlay.subText:SetText("Parchment Dungeon Layout")
+            self.fallbackOverlay.subText:SetText((loc and loc:T("SRC_BLIZZ_PARCHMENT")) or "Parchment Dungeon Layout")
         else
-            self.fallbackOverlay.subText:SetText("Dungeon Map")
+            self.fallbackOverlay.subText:SetText((loc and loc:T("DUNGEON_MAP")) or "Dungeon Map")
         end
 
         if totalFloors > 1 then
@@ -1266,9 +1307,10 @@ function WorldMapHook:RefreshPins()
 
         local hasPlayerPos, isExactPos, posLabel = self:UpdatePlayerArrow(self.fallbackOverlay.playerPin, canvas, fallbackInst, fallbackFloor, cw, ch)
         if hasPlayerPos and not isExactPos and indoorInst and (indoorInst.id == fallbackInst.id or (indoorInst.instanceMapID and fallbackInst.instanceMapID == indoorInst.instanceMapID)) then
-            self.fallbackOverlay.subText:SetText("Dungeon Map |cff66d9ff(" .. tostring(posLabel or "Approx.") .. " - install WDM patch for exact GPS)|r")
+            local dmText = (loc and loc:T("DUNGEON_MAP")) or "Dungeon Map"
+            self.fallbackOverlay.subText:SetText(dmText .. " |cff66d9ff(" .. tostring(posLabel or "Approx.") .. ")|r")
         elseif not hasPlayerPos and indoorInst and (indoorInst.id == fallbackInst.id or (indoorInst.instanceMapID and fallbackInst.instanceMapID == indoorInst.instanceMapID)) then
-            self.fallbackOverlay.subText:SetText("Dungeon Map (No player GPS in 3.3.5a Classic/TBC without WDM)")
+            self.fallbackOverlay.subText:SetText((loc and loc:T("DUNGEON_MAP")) or "Dungeon Map")
         end
 
         local pinScale = (type(RetailJournal335DB) == "table" and tonumber(RetailJournal335DB.mapPinScale)) or 0.90
@@ -1510,6 +1552,14 @@ function WorldMapHook:Init()
                 WorldMapHook:RefreshPins()
             end
         end)
+        ns.Events:Register("LOCALE_CHANGED", function()
+            if WorldMapHook.guideButton then
+                WorldMapHook.guideButton:SetText((ns.L and ns.L:T("ADVENTURE_GUIDE")) or "Adventure Guide")
+            end
+            if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                WorldMapHook:RefreshPins()
+            end
+        end)
     end
 
     if type(CreateFrame) == "function" then
@@ -1525,6 +1575,14 @@ function WorldMapHook:Init()
                 if not WorldMapHook._eventsRegistered and ns.Events and type(ns.Events.Register) == "function" then
                     WorldMapHook._eventsRegistered = true
                     ns.Events:Register("LOCKOUT_UPDATED", function()
+                        if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                            WorldMapHook:RefreshPins()
+                        end
+                    end)
+                    ns.Events:Register("LOCALE_CHANGED", function()
+                        if WorldMapHook.guideButton then
+                            WorldMapHook.guideButton:SetText((ns.L and ns.L:T("ADVENTURE_GUIDE")) or "Adventure Guide")
+                        end
                         if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
                             WorldMapHook:RefreshPins()
                         end

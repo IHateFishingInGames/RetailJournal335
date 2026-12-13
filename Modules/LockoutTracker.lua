@@ -31,7 +31,7 @@ local function NormalizeName(str)
     if type(str) ~= "string" then
         return ""
     end
-    local s = str:lower()
+    local s = (ns.L and ns.L.Utf8Lower) and ns.L.Utf8Lower(str) or str:lower()
     s = s:gsub("^the%s+", "")
     s = s:gsub("[%p%s]+", "")
     return s
@@ -152,12 +152,18 @@ function LockoutTracker:BuildFallbackIndexes()
         return
     end
     for _, inst in ipairs(ns.Data.Instances) do
-        if inst.name then
-            self._normZoneMap[NormalizeName(inst.name)] = inst
-        end
-        if inst.aliases then
-            for _, alias in ipairs(inst.aliases) do
-                self._normZoneMap[NormalizeName(alias)] = inst
+        if ns.L and ns.L.AllInstanceNames then
+            for _, candName in ipairs(ns.L:AllInstanceNames(inst)) do
+                self._normZoneMap[NormalizeName(candName)] = inst
+            end
+        else
+            if inst.name then
+                self._normZoneMap[NormalizeName(inst.name)] = inst
+            end
+            if inst.aliases then
+                for _, alias in ipairs(inst.aliases) do
+                    self._normZoneMap[NormalizeName(alias)] = inst
+                end
             end
         end
         if inst.bosses then
@@ -362,6 +368,13 @@ local function MatchBossByName(inst, encName)
     for _, boss in ipairs(inst.bosses) do
         if boss.name == encName or NormalizeName(boss.name) == normEnc then
             return boss
+        end
+        if ns.L and ns.L.AllBossNames then
+            for _, locName in ipairs(ns.L:AllBossNames(boss)) do
+                if locName == encName or NormalizeName(locName) == normEnc then
+                    return boss
+                end
+            end
         end
     end
     return nil

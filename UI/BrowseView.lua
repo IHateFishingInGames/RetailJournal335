@@ -95,19 +95,20 @@ function BrowseView.Create(parent, controller)
     local currentTypeFilter = "ALL" -- "ALL", "DUNGEON", "RAID"
     local typeButtons = {}
     local typeDefs = {
-        { key = "ALL",     label = "All",      w = 48 },
-        { key = "DUNGEON", label = "Dungeons", w = 74 },
-        { key = "RAID",    label = "Raids",    w = 60 },
+        { key = "ALL",     uiKey = "ALL",      fallback = "All",      minW = 48 },
+        { key = "DUNGEON", uiKey = "DUNGEONS", fallback = "Dungeons", minW = 74 },
+        { key = "RAID",    uiKey = "RAIDS",    fallback = "Raids",    minW = 60 },
     }
     local prevTypeBtn = nil
     for _, td in ipairs(typeDefs) do
-        local tb = W.CreateJournalButton(typeFilterBar, td.w, 22, td.label)
+        local tb = W.CreateJournalButton(typeFilterBar, td.minW, 22, td.fallback)
         if not prevTypeBtn then
             tb:SetPoint("LEFT", typeFilterBar, "LEFT", 0, 0)
         else
             tb:SetPoint("LEFT", prevTypeBtn, "RIGHT", 4, 0)
         end
         tb.filterKey = td.key
+        tb.uiDef = td
         tb:SetScript("OnClick", function()
             currentTypeFilter = td.key
             frame:Refresh()
@@ -118,13 +119,13 @@ function BrowseView.Create(parent, controller)
 
     -- Lockout preview difficulty toggle (Right side)
     local diffGroup = CreateFrame("Frame", nil, topBar)
-    diffGroup:SetSize(136, 24)
+    diffGroup:SetSize(148, 24)
     diffGroup:SetPoint("RIGHT", topBar, "RIGHT", 0, 0)
 
-    local btnNormal = W.CreateJournalButton(diffGroup, 64, 22, "Normal")
+    local btnNormal = W.CreateJournalButton(diffGroup, 70, 22, "Normal")
     btnNormal:SetPoint("LEFT", diffGroup, "LEFT", 0, 0)
 
-    local btnHeroic = W.CreateJournalButton(diffGroup, 68, 22, "Heroic")
+    local btnHeroic = W.CreateJournalButton(diffGroup, 76, 22, "Heroic")
     btnHeroic:SetPoint("LEFT", btnNormal, "RIGHT", 4, 0)
 
     local heroicIcon = btnHeroic:CreateTexture(nil, "OVERLAY")
@@ -284,22 +285,27 @@ function BrowseView.Create(parent, controller)
             if not inst then
                 return
             end
+            local loc = ns.L
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(inst.name or "Dungeon", 1, 0.84, 0.36)
+            GameTooltip:SetText((loc and loc:InstName(inst)) or inst.name or "Dungeon", 1, 0.84, 0.36)
             local z = ns.Utils.GetInstanceZoneLabel(inst)
             local lvl = ns.Utils.FormatLevelRange(inst)
             if z ~= "" or lvl ~= "" then
                 GameTooltip:AddDoubleLine(z, lvl, 0.78, 0.78, 0.78, 0.9, 0.9, 0.9)
             end
-            if inst.description and inst.description ~= "" then
+            local descText = (loc and loc:InstDesc(inst)) or inst.description
+            if descText and descText ~= "" then
                 GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(inst.description, 1, 1, 1, true)
+                GameTooltip:AddLine(descText, 1, 1, 1, true)
             end
             local dCount, tCount = GetLockoutProgress(inst, self.activeDiff or 1)
             if tCount > 0 then
                 GameTooltip:AddLine(" ")
-                local diffLabel = (self.activeDiff == 2 and ns.Utils.InstanceSupportsHeroic(inst)) and "Heroic" or "Normal"
-                GameTooltip:AddLine(string.format("%s Progress: %d / %d Bosses Defeated", diffLabel, dCount, tCount), 0.45, 0.92, 0.55)
+                local diffLabel = (self.activeDiff == 2 and ns.Utils.InstanceSupportsHeroic(inst))
+                    and ((loc and loc:T("HEROIC")) or "Heroic")
+                    or ((loc and loc:T("NORMAL")) or "Normal")
+                local progLine = loc and loc:T("BOSSES_DEFEATED_FMT", dCount, tCount) or string.format("Bosses Defeated: %d / %d", dCount, tCount)
+                GameTooltip:AddLine(diffLabel .. " - " .. progLine, 0.45, 0.92, 0.55)
             end
             GameTooltip:Show()
         end)
@@ -329,12 +335,54 @@ function BrowseView.Create(parent, controller)
     end
 
     function frame:Refresh()
+        local loc = ns.L
         if controller and controller.GetDifficulty then
             previewDiff = controller:GetDifficulty() or 1
         end
 
-        local expName = (ns.Schema and ns.Schema.EXPANSION_NAMES and ns.Schema.EXPANSION_NAMES[activeExpansion]) or "Dungeons"
+        local expName = (loc and loc:ExpName(activeExpansion))
+            or (ns.Schema and ns.Schema.EXPANSION_NAMES and ns.Schema.EXPANSION_NAMES[activeExpansion])
+            or ((loc and loc:T("DUNGEONS")) or "Dungeons")
         heading:SetText(expName)
+
+        -- Update localized button labels and dynamic widths cleanly
+        local prevTb = nil
+        local typeBarW = 0
+        for _, td in ipairs(typeDefs) do
+            local tb = typeButtons[td.key]
+            local label = (loc and loc:T(td.uiKey)) or td.fallback
+            local charLen = (loc and loc.Utf8Len and loc.Utf8Len(label)) or string.len(label)
+            local w = math.max(td.minW, charLen * 6.8 + 18)
+            tb:SetLabelText(label)
+            tb:SetWidth(w)
+            tb:ClearAllPoints()
+            if not prevTb then
+                tb:SetPoint("LEFT", typeFilterBar, "LEFT", 0, 0)
+            else
+                tb:SetPoint("LEFT", prevTb, "RIGHT", 4, 0)
+            end
+            typeBarW = typeBarW + w + (prevTb and 4 or 0)
+            prevTb = tb
+        end
+        typeFilterBar:SetWidth(typeBarW)
+
+        local normText = (loc and loc:T("NORMAL")) or "Normal"
+        local heroText = (loc and loc:T("HEROIC")) or "Heroic"
+        local normW = math.max(64, ((loc and loc.Utf8Len and loc.Utf8Len(normText)) or #normText) * 6.8 + 18)
+        local heroW = math.max(68, ((loc and loc.Utf8Len and loc.Utf8Len(heroText)) or #heroText) * 6.8 + 26)
+        btnNormal:SetLabelText(normText)
+        btnNormal:SetWidth(normW)
+        btnHeroic:SetLabelText(heroText)
+        btnHeroic:SetWidth(heroW)
+        btnNormal:ClearAllPoints()
+        btnNormal:SetPoint("LEFT", diffGroup, "LEFT", 0, 0)
+        btnHeroic:ClearAllPoints()
+        btnHeroic:SetPoint("LEFT", btnNormal, "RIGHT", 4, 0)
+        diffGroup:SetWidth(normW + heroW + 4)
+
+        local jumpText = (loc and loc:T("CURRENT_INSTANCE")) or "Current Instance"
+        jumpBtn:SetLabelText(jumpText)
+        jumpBtn:SetWidth(math.max(126, ((loc and loc.Utf8Len and loc.Utf8Len(jumpText)) or #jumpText) * 6.8 + 20))
 
         -- Gather instances for active expansion
         local allExpInstances = {}
@@ -390,7 +438,9 @@ function BrowseView.Create(parent, controller)
             end
         end
 
-        subCount:SetText(string.format("(%d %s)", #filtered, #filtered == 1 and "Instance" or "Instances"))
+        local singular = (loc and loc:T("INSTANCE_SINGULAR")) or "Instance"
+        local plural = (loc and loc:T("INSTANCE_PLURAL")) or "Instances"
+        subCount:SetText((loc and loc:T("INSTANCE_COUNT", #filtered, #filtered == 1 and singular or plural)) or string.format("(%d %s)", #filtered, #filtered == 1 and "Instance" or "Instances"))
 
         for i = 1, #cards do
             cards[i]:Hide()
@@ -423,18 +473,20 @@ function BrowseView.Create(parent, controller)
             end
 
             card.zoneLabel:SetText(ns.Utils.GetInstanceZoneLabel(inst))
-            card.nameLabel:SetText(inst.name or "Unknown Dungeon")
+            card.nameLabel:SetText((loc and loc:InstName(inst)) or inst.name or ((loc and loc:T("UNKNOWN_DUNGEON")) or "Unknown Dungeon"))
 
             local lvlText = ns.Utils.FormatLevelRange(inst)
             if inst.isRaid then
                 local diffs = ns.Utils.GetInstanceDifficulties(inst)
-                local raidTag = "Raid"
+                local raidTag = (loc and loc:T("RAID_TAG")) or "Raid"
                 if #diffs > 2 then
-                    raidTag = "10/25N/H Raid"
+                    raidTag = (loc and loc:T("RAID_TAG_ALL")) or "10/25N/H Raid"
                 elseif #diffs == 2 then
-                    raidTag = ns.Utils.GetDifficultyLabel(inst, 1, true) .. "/" .. ns.Utils.GetDifficultyLabel(inst, 2, true) .. " Raid"
+                    local d1 = ns.Utils.GetDifficultyLabel(inst, 1, true)
+                    local d2 = ns.Utils.GetDifficultyLabel(inst, 2, true)
+                    raidTag = (loc and loc:T("RAID_TAG_TWO", d1, d2)) or (d1 .. "/" .. d2 .. " Raid")
                 elseif inst.maxPlayers then
-                    raidTag = tostring(inst.maxPlayers) .. "P Raid"
+                    raidTag = (loc and loc:T("RAID_TAG_SIZE", tonumber(inst.maxPlayers) or 25)) or (tostring(inst.maxPlayers) .. "P Raid")
                 end
                 lvlText = (lvlText ~= "" and (lvlText .. " | " .. raidTag)) or raidTag
             end
@@ -475,6 +527,11 @@ function BrowseView.Create(parent, controller)
 
     if ns.Events then
         ns.Events:Register("LOCKOUT_UPDATED", function()
+            if frame:IsVisible() then
+                frame:Refresh()
+            end
+        end)
+        ns.Events:Register("LOCALE_CHANGED", function()
             if frame:IsVisible() then
                 frame:Refresh()
             end

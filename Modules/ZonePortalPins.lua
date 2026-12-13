@@ -319,7 +319,7 @@ function ZonePortalPins:EnsureHubMenu()
     if type(header.SetTextColor) == "function" then
         header:SetTextColor(1.0, 0.85, 0.36)
     end
-    header:SetText("Select Dungeon / Wing")
+    header:SetText((ns.L and ns.L:T("HUB_HEADER_DEFAULT")) or "Select Dungeon / Wing")
     menu.header = header
 
     local closeBtn = CreateFrame("Button", nil, menu, "UIPanelCloseButton")
@@ -354,7 +354,7 @@ function ZonePortalPins:OpenHubMenu(pin, entries)
 
     self._menuMapKey = self:GetCurrentMapKey()
     if menu.header then
-        menu.header:SetText("Select Dungeon (" .. tostring(#entries) .. ")")
+        menu.header:SetText((ns.L and ns.L:T("HUB_HEADER_COUNT", #entries)) or ("Select Dungeon (" .. tostring(#entries) .. ")"))
     end
 
     local rowHeight = 26
@@ -393,7 +393,7 @@ function ZonePortalPins:OpenHubMenu(pin, entries)
             local mapBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
             mapBtn:SetSize(44, 20)
             mapBtn:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-            mapBtn:SetText("Map")
+            mapBtn:SetText((ns.L and ns.L:T("MAP_BTN")) or "Map")
             if type(mapBtn.EnableMouse) == "function" then
                 mapBtn:EnableMouse(true)
             end
@@ -406,10 +406,14 @@ function ZonePortalPins:OpenHubMenu(pin, entries)
         row:SetPoint("TOPLEFT", menu, "TOPLEFT", 8, -28 - (i - 1) * (rowHeight + 2))
         row:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -8, -28 - (i - 1) * (rowHeight + 2))
 
+        local loc = ns.L
         local inst = entry.inst
-        local label = inst.name or entry.label
+        if row.mapBtn then
+            row.mapBtn:SetText((loc and loc:T("MAP_BTN")) or "Map")
+        end
+        local label = (loc and loc:InstName(inst)) or inst.name or entry.label
         if inst.isRaid then
-            label = "[Raid] " .. label
+            label = ((loc and loc:T("HUB_RAID_PREFIX")) or "[Raid] ") .. label
         end
         if inst.minLevel and inst.maxLevel then
             label = label .. string.format(" (%d-%d)", inst.minLevel, inst.maxLevel)
@@ -468,29 +472,36 @@ function ZonePortalPins:ShowPortalTooltip(pin)
     tooltip:SetOwner(pin, "ANCHOR_RIGHT")
     tooltip:ClearLines()
 
+    local loc = ns.L
     if #entries == 1 then
         local inst = entries[1].inst
-        tooltip:SetText(inst.name or (inst.isRaid and "Raid Entrance" or "Dungeon Entrance"), inst.isRaid and 1.0 or 0.38, inst.isRaid and 0.68 or 0.80, inst.isRaid and 0.20 or 1.0)
+        local titleStr = (loc and loc:InstName(inst)) or inst.name
+            or (inst.isRaid and ((loc and loc:T("RAID_ENTRANCE")) or "Raid Entrance") or ((loc and loc:T("DUNGEON_ENTRANCE")) or "Dungeon Entrance"))
+        tooltip:SetText(titleStr, inst.isRaid and 1.0 or 0.38, inst.isRaid and 0.68 or 0.80, inst.isRaid and 0.20 or 1.0)
         if inst.isRaid then
-            tooltip:AddLine("Raid Instance", 1.0, 0.72, 0.28)
+            tooltip:AddLine((loc and loc:T("RAID_INSTANCE")) or "Raid Instance", 1.0, 0.72, 0.28)
         end
         local expId = (ns.Utils and ns.Utils.NormalizeExpansion and ns.Utils.NormalizeExpansion(inst)) or inst.expansion
-        local expName = ns.Schema and ns.Schema.EXPANSION_NAMES and expId and ns.Schema.EXPANSION_NAMES[expId]
+        local expName = (loc and expId and loc:ExpName(expId))
+            or (ns.Schema and ns.Schema.EXPANSION_NAMES and expId and ns.Schema.EXPANSION_NAMES[expId])
         if expName then
             tooltip:AddLine(expName, 0.85, 0.85, 0.85)
         end
         if ns.LockoutTracker and ns.LockoutTracker.GetInstanceProgress then
             local def, tot = ns.LockoutTracker:GetInstanceProgress(inst.id)
             if tot > 0 then
-                tooltip:AddLine(string.format("Bosses Defeated: %d / %d", def, tot), 0.25, 0.90, 0.40)
+                tooltip:AddLine((loc and loc:T("BOSSES_DEFEATED_FMT", def, tot)) or string.format("Bosses Defeated: %d / %d", def, tot), 0.25, 0.90, 0.40)
             end
         end
-        tooltip:AddLine("Click to open Adventure Guide", 1.0, 0.82, 0.0)
+        tooltip:AddLine((loc and loc:T("CLICK_OPEN_GUIDE")) or "Click to open Adventure Guide", 1.0, 0.82, 0.0)
     else
-        tooltip:SetText("Instance Hub (" .. tostring(#entries) .. " Entrances)", 0.38, 0.80, 1.0)
+        tooltip:SetText((loc and loc:T("INSTANCE_HUB_COUNT", #entries)) or ("Instance Hub (" .. tostring(#entries) .. " Entrances)"), 0.38, 0.80, 1.0)
         for _, entry in ipairs(entries) do
             local inst = entry.inst
-            local line = inst.name or entry.label
+            local line = (loc and loc:InstName(inst)) or inst.name or entry.label
+            if inst.isRaid then
+                line = ((loc and loc:T("HUB_RAID_PREFIX")) or "[Raid] ") .. line
+            end
             if ns.LockoutTracker and ns.LockoutTracker.GetInstanceProgress then
                 local def, tot = ns.LockoutTracker:GetInstanceProgress(inst.id)
                 if tot > 0 then
@@ -499,7 +510,7 @@ function ZonePortalPins:ShowPortalTooltip(pin)
             end
             tooltip:AddLine(" - " .. line, 0.92, 0.92, 0.92)
         end
-        tooltip:AddLine("Click to select instance", 1.0, 0.82, 0.0)
+        tooltip:AddLine((loc and loc:T("CLICK_SELECT_INST")) or "Click to select instance", 1.0, 0.82, 0.0)
     end
 
     tooltip:Show()
@@ -703,6 +714,11 @@ function ZonePortalPins:Init()
                 ZonePortalPins:RefreshPins()
             end
         end)
+        ns.Events:Register("LOCALE_CHANGED", function()
+            if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                ZonePortalPins:RefreshPins()
+            end
+        end)
     end
 
     if type(CreateFrame) == "function" then
@@ -713,6 +729,11 @@ function ZonePortalPins:Init()
             if not ZonePortalPins._eventsRegistered and ns.Events and type(ns.Events.Register) == "function" then
                 ZonePortalPins._eventsRegistered = true
                 ns.Events:Register("LOCKOUT_UPDATED", function()
+                    if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+                        ZonePortalPins:RefreshPins()
+                    end
+                end)
+                ns.Events:Register("LOCALE_CHANGED", function()
                     if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
                         ZonePortalPins:RefreshPins()
                     end

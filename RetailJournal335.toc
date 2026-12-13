@@ -7,6 +7,9 @@
 ## SavedVariablesPerCharacter: RetailJournal335CharDB
 
 Data\Schema.lua
+Locales\Locale.lua
+Locales\ruRU.lua
+Locales\esES.lua
 Data\ItemMeta.lua
 Data\Classic.lua
 Data\TBC.lua

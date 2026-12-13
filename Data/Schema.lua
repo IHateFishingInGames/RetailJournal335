@@ -148,6 +148,11 @@ function ns.RegisterInstance(inst)
     if inst.name then
         ns.Data.InstanceByZoneName[inst.name] = inst
     end
+    if ns.L and ns.L.AllInstanceNames then
+        for _, locName in ipairs(ns.L:AllInstanceNames(inst)) do
+            ns.Data.InstanceByZoneName[locName] = inst
+        end
+    end
     if inst.aliases then
         for _, alias in ipairs(inst.aliases) do
             ns.Data.InstanceByZoneName[alias] = inst

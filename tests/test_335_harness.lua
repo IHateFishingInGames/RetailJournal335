@@ -237,4 +237,201 @@ check(ns.LockoutTracker:IsBossDefeated("icecrown_citadel", "icecrown_citadel__th
 SlashCmdList["RETAILJOURNAL335"]("ruby sanctum")
 check(RetailJournal335DB.lastInstanceID == "ruby_sanctum", "/rj ruby sanctum navigates to The Ruby Sanctum")
 
+-------------------------------------------------------------------------------
+-- 8. Multi-Language Support (enUS / ruRU / esES / esMX)
+-------------------------------------------------------------------------------
+-- 8a. Client locale auto-detection & saved override normalization
+RetailJournal335DB.locale = "auto"
+__MockSetLocale("ruRU")
+check(ns.L:GetClientLocale() == "ruRU" and ns.L:GetActiveLocale() == "ruRU", "Auto-detects ruRU client locale")
+__MockSetLocale("esMX")
+check(ns.L:GetClientLocale() == "esES" and ns.L:GetActiveLocale() == "esES", "Auto-detects esMX as esES")
+__MockSetLocale("esES")
+check(ns.L:GetClientLocale() == "esES" and ns.L:GetActiveLocale() == "esES", "Auto-detects esES client locale")
+__MockSetLocale("frFR")
+check(ns.L:GetClientLocale() == "enUS" and ns.L:GetActiveLocale() == "enUS", "Unsupported client locale falls back to enUS")
+__MockSetLocale("enUS")
+
+ns.L:SetLocale("ruRU")
+check(RetailJournal335DB.locale == "ruRU" and ns.L:GetActiveLocale() == "ruRU", "Explicit SetLocale('ruRU') overrides enUS client")
+ns.L:SetLocale("esMX")
+check(RetailJournal335DB.locale == "esES" and ns.L:GetActiveLocale() == "esES", "Explicit SetLocale('esMX') normalizes to esES")
+
+-- 8b. 100% dataset & spell translation coverage for both ruRU and esES
+for _, loc in ipairs({ "ruRU", "esES" }) do
+    ns.L:SetLocale(loc)
+    local tbl = ns.Locales[loc]
+    check(type(tbl) == "table", loc .. " locale table registered")
+
+    local otherLoc = (loc == "ruRU") and "esES" or "ruRU"
+    local otherTbl = ns.Locales[otherLoc]
+    local uiCount = 0
+    for k, v in pairs(tbl.UI) do
+        uiCount = uiCount + 1
+        check(type(v) == "string" and v ~= "", loc .. " UI empty for key " .. tostring(k))
+        check(otherTbl.UI[k] ~= nil, otherLoc .. " missing UI key " .. tostring(k))
+    end
+    check(uiCount >= 165, loc .. " has >= 165 UI strings, got " .. tostring(uiCount))
+
+    for _, expID in ipairs({ 1, 2, 3 }) do
+        local expTitle = ns.L:ExpName(expID)
+        check(type(expTitle) == "string" and expTitle ~= "" and expTitle ~= tostring(expID), loc .. " missing expansion " .. tostring(expID))
+    end
+
+    for _, inst in ipairs(ns.Data.Instances) do
+        local locInst = tbl.INSTANCES and tbl.INSTANCES[inst.name]
+        check(type(locInst) == "string" and locInst ~= "", loc .. " missing instance name for " .. tostring(inst.id))
+        if loc == "ruRU" then
+            check(locInst ~= inst.name, "ruRU instance untranslated: " .. tostring(inst.id))
+        end
+
+        local locDesc = tbl.INST_DESCS and tbl.INST_DESCS[inst.id]
+        check(type(locDesc) == "string" and locDesc ~= "" and locDesc ~= inst.description, loc .. " missing lore desc for " .. tostring(inst.id))
+        check(ns.L:InstDesc(inst) == locDesc, loc .. " InstDesc mismatch for " .. tostring(inst.id))
+
+        local locZone = ns.L:InstZone(inst)
+        check(type(locZone) == "string" and locZone ~= "", loc .. " missing zone for " .. tostring(inst.id))
+
+        for fIdx, rawFloor in ipairs(inst.floors or {}) do
+            local rawName = (type(rawFloor) == "table") and rawFloor.name or rawFloor
+            local locFloor = ns.L:FloorName(inst, fIdx)
+            check(type(locFloor) == "string" and locFloor ~= "", loc .. " empty floor " .. tostring(fIdx) .. " in " .. tostring(inst.id))
+            if type(rawName) == "string" and rawName ~= "" and not string.match(rawName, "^Floor %d+$") then
+                check(type(tbl.FLOORS[rawName]) == "string" and tbl.FLOORS[rawName] ~= "", loc .. " missing floor translation: " .. rawName)
+            end
+        end
+
+        for _, boss in ipairs(inst.bosses) do
+            local locBoss = tbl.BOSSES and tbl.BOSSES[boss.name]
+            check(type(locBoss) == "string" and locBoss ~= "", loc .. " missing boss translation: " .. tostring(boss.name))
+            check(ns.L:BossName(boss) == locBoss, loc .. " BossName mismatch for " .. tostring(boss.id))
+
+            if boss.title and boss.title ~= "" then
+                check(type(tbl.TITLES[boss.title]) == "string" and tbl.TITLES[boss.title] ~= "", loc .. " missing boss title: " .. tostring(boss.title))
+                check(ns.L:BossTitle(boss) == tbl.TITLES[boss.title], loc .. " BossTitle mismatch for " .. tostring(boss.id))
+            end
+
+            local ov = ns.L:BossOverview(inst, boss)
+            check(type(ov) == "string" and ov ~= "", loc .. " empty BossOverview for " .. tostring(boss.id))
+
+            for _, ab in ipairs(boss.abilities or {}) do
+                local sid = tonumber(ab.spellID)
+                if sid and sid > 0 then
+                    local sp = tbl.SPELLS and tbl.SPELLS[sid]
+                    check(type(sp) == "table" and type(sp[1]) == "string" and sp[1] ~= "", loc .. " missing SPELLS entry for spellID " .. tostring(sid))
+                    local abName = ns.L:AbilityName(sid, ab.name)
+                    local abDesc = ns.L:AbilityDesc(inst, boss, sid, ab.name, ab.description)
+                    check(type(abName) == "string" and abName ~= "", loc .. " empty AbilityName for " .. tostring(sid))
+                    check(type(abDesc) == "string" and abDesc ~= "", loc .. " empty AbilityDesc for " .. tostring(sid))
+                    check(not string.find(abDesc, "%$"), loc .. " unexpanded $ token in AbilityDesc for spellID " .. tostring(sid))
+                else
+                    local abName = ns.L:AbilityName(0, ab.name)
+                    local abDesc = ns.L:AbilityDesc(inst, boss, 0, ab.name, ab.description)
+                    check(type(abName) == "string" and abName ~= "" and abName ~= ab.name, loc .. " fallback AbilityName not translated: " .. tostring(ab.name))
+                    check(type(abDesc) == "string" and abDesc ~= "" and abDesc ~= ab.description, loc .. " fallback AbilityDesc not translated: " .. tostring(ab.name))
+                end
+            end
+        end
+    end
+
+    for _, cls in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
+        local cName = ns.L:ClassName(cls)
+        check(type(cName) == "string" and cName ~= "" and cName ~= cls, loc .. " missing class name for " .. cls)
+    end
+    for _, eq in ipairs({ "INVTYPE_HEAD", "INVTYPE_CHEST", "INVTYPE_CLOAK", "INVTYPE_TRINKET" }) do
+        local eqLabel = ns.L:EquipLoc(eq)
+        check(type(eqLabel) == "string" and eqLabel ~= "" and eqLabel ~= eq, loc .. " missing equipLoc for " .. eq)
+    end
+    for _, sc in ipairs({ "Cloth", "Leather", "Mail", "Plate", "Daggers", "Shields" }) do
+        local scLabel = ns.L:SubClass(sc)
+        check(type(scLabel) == "string" and scLabel ~= "" and scLabel ~= sc, loc .. " missing subclass for " .. sc)
+    end
+    for _, fl in ipairs({ "Tank", "Healer", "Damage Dealer", "Important", "Magic", "Deadly", "Interruptible" }) do
+        local flLabel = ns.L:Flag(fl)
+        check(type(flLabel) == "string" and flLabel ~= "", loc .. " empty flag for " .. fl)
+    end
+end
+
+-- 8c. UTF-8 case folding, reverse subclass canonicalization & multi-language zone index
+check(ns.Utils.Utf8Len("Ульдуар") == 7, "Utf8Len handles 2-byte Cyrillic codepoints")
+check(ns.Utils.Utf8Sub("Ульдуар", 1, 4) == "Ульд", "Utf8Sub slices Cyrillic characters safely")
+check(ns.Utils.Utf8Lower("УЛЬДУАР ЁЖИК") == "ульдуар ёжик", "Utf8Lower folds Cyrillic uppercase + Ё")
+check(ns.Utils.Utf8Lower("EL ÓCULO ÁÉÍÑÓÚÜ") == "el óculo áéíñóúü", "Utf8Lower folds Spanish diacritics")
+
+check(ns.L:CanonicalSubClass("Ткань") == "Cloth", "CanonicalSubClass resolves Russian Cloth")
+check(ns.L:CanonicalSubClass("ткань") == "Cloth", "CanonicalSubClass resolves lowercase Russian Cloth")
+check(ns.L:CanonicalSubClass("Tela") == "Cloth", "CanonicalSubClass resolves Spanish Cloth")
+check(ns.L:CanonicalSubClass("Escudos") == "Shields", "CanonicalSubClass resolves Spanish Shields")
+
+local ruNexus = ns.Locales["ruRU"].INSTANCES["The Nexus"]
+local esNexus = ns.Locales["esES"].INSTANCES["The Nexus"]
+local ruIcc = ns.Locales["ruRU"].INSTANCES["Icecrown Citadel"]
+local esIcc = ns.Locales["esES"].INSTANCES["Icecrown Citadel"]
+check(ns.Data.InstanceByZoneName[ruNexus] and ns.Data.InstanceByZoneName[ruNexus].id == "the_nexus", "InstanceByZoneName indexes ruRU Nexus")
+check(ns.Data.InstanceByZoneName[esNexus] and ns.Data.InstanceByZoneName[esNexus].id == "the_nexus", "InstanceByZoneName indexes esES Nexus")
+check(ns.Data.InstanceByZoneName[ruIcc] and ns.Data.InstanceByZoneName[ruIcc].id == "icecrown_citadel", "InstanceByZoneName indexes ruRU ICC")
+check(ns.Data.InstanceByZoneName[esIcc] and ns.Data.InstanceByZoneName[esIcc].id == "icecrown_citadel", "InstanceByZoneName indexes esES ICC")
+
+-- 8d. Live locale switching (bindings, localized /rj jump, localized ItemCache + SearchBar)
+local localeEvents = 0
+ns.Events:Register("LOCALE_CHANGED", function() localeEvents = localeEvents + 1 end)
+
+ns.L:SetLocale("ruRU")
+check(localeEvents >= 1, "SetLocale fires LOCALE_CHANGED")
+check(_G["BINDING_NAME_TOGGLERETAILJOURNAL335"] == ns.Locales["ruRU"].UI.BIND_TOGGLE, "Keybinding global updated to ruRU")
+SlashCmdList["RETAILJOURNAL335"]("нексус")
+check(RetailJournal335DB.lastInstanceID == "the_nexus", "/rj Cyrillic 'нексус' navigates to The Nexus")
+SlashCmdList["RETAILJOURNAL335"]("search нексус")
+
+ns.L:SetLocale("esES")
+check(_G["BINDING_NAME_TOGGLERETAILJOURNAL335"] == ns.Locales["esES"].UI.BIND_TOGGLE, "Keybinding global updated to esES")
+SlashCmdList["RETAILJOURNAL335"]("sagrario rubí")
+check(RetailJournal335DB.lastInstanceID == "ruby_sanctum", "/rj Spanish 'sagrario rubí' navigates to The Ruby Sanctum")
+SlashCmdList["RETAILJOURNAL335"]("pináculo")
+check(RetailJournal335DB.lastInstanceID == "utgarde_pinnacle", "/rj Spanish 'pináculo' navigates to Utgarde Pinnacle")
+
+-- Seed an untouched item with Russian GetItemInfo subClass and confirm canonicalSubClass + localized subClass + tooltip rendering
+local iccLoot = ns.Data.InstanceByID["icecrown_citadel"].bosses[12].loot[1].itemID
+local expectedCanonSc = (ns.Data.ItemMeta[iccLoot] and ns.Data.ItemMeta[iccLoot].subClass) or "Fist Weapons"
+ns.L:SetLocale("ruRU")
+local expectedRuSc = ns.L:SubClass(expectedCanonSc)
+__MockSeedServerItem(iccLoot, "Освященное оружие", 4, 277, "Оружие", expectedRuSc, "INVTYPE_WEAPON", "INV_Sword_04")
+local ruItem = ns.ItemCache:GetItemData(iccLoot)
+check(ruItem and ruItem.canonicalSubClass == expectedCanonSc, "ItemCache preserves canonicalSubClass for Russian item (got " .. tostring(ruItem and ruItem.canonicalSubClass) .. ")")
+check(ruItem.subClass == expectedRuSc, "ItemCache displays Russian subClass (got " .. tostring(ruItem and ruItem.subClass) .. ")")
+
+__MockSeedServerItem(999001, "Освященный покров", 4, 277, "Доспехи", "Ткань", "INVTYPE_CLOAK", "INV_Misc_Cape_18")
+local synthRuItem = ns.ItemCache:GetItemData(999001)
+if synthRuItem then
+    check(synthRuItem.canonicalSubClass == "Cloth", "ItemCache resolves canonicalSubClass from raw Russian GetItemInfo subClass")
+    check(synthRuItem.subClass == ns.Locales["ruRU"].SUBCLASSES["Cloth"], "ItemCache displays Russian Cloth subClass")
+end
+if _G["RetailJournal335Frame"] then
+    ns.ItemCache:ShowTooltip(_G["RetailJournal335Frame"], iccLoot)
+end
+
+-- Verify LockoutTracker resolves localized ruRU & esES raid lockouts from GetSavedInstanceInfo
+local origGetNumSaved = GetNumSavedInstances
+local origGetSavedInfo = GetSavedInstanceInfo
+local mockSaved = { { ruIcc, 9001, 86400, 4, true, false, 0, true, 25, "25 Player (Heroic)" } }
+GetNumSavedInstances = function() return #mockSaved end
+GetSavedInstanceInfo = function(idx)
+    local r = mockSaved[idx]
+    if not r then return nil end
+    return r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]
+end
+__MockFireWoWEvent("UPDATE_INSTANCE_INFO")
+check(ns.LockoutTracker:IsInstanceLocked("icecrown_citadel", 4) == true, "LockoutTracker locks ICC from ruRU GetSavedInstanceInfo")
+mockSaved[1][1] = esIcc
+ns.LockoutTracker:ClearInstanceKills("icecrown_citadel")
+if RetailJournal335CharDB and RetailJournal335CharDB.saved then RetailJournal335CharDB.saved["icecrown_citadel"] = nil end
+__MockFireWoWEvent("UPDATE_INSTANCE_INFO")
+check(ns.LockoutTracker:IsInstanceLocked("icecrown_citadel", 4) == true, "LockoutTracker locks ICC from esES GetSavedInstanceInfo")
+GetNumSavedInstances = origGetNumSaved
+GetSavedInstanceInfo = origGetSavedInfo
+
+-- Restore clean default locale
+ns.L:SetLocale("auto")
+__MockSetLocale("enUS")
+
 print(string.format("HEADLESS 3.3.5a HARNESS PASSED: %d/%d assertions succeeded!", assertCount, assertCount))

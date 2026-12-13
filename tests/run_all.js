@@ -46,7 +46,9 @@ function IsModifiedClick() return false end
 function IsShiftKeyDown() return false end
 function IsControlKeyDown() return false end
 function UnitLevel() return 80 end
-function GetLocale() return "enUS" end
+local _mockLocale = "enUS"
+function GetLocale() return _mockLocale end
+function __MockSetLocale(loc) _mockLocale = loc or "enUS" end
 function GetCursorPosition() return 500, 400 end
 function geterrorhandler() return function(err) error(err) end end
 
@@ -290,6 +292,7 @@ local function CreateWidgetBase(kind, name, parent)
     function obj:IsOwned(o) return self._owner == o end
     function obj:ClearLines() self._lines = {} end
     function obj:AddLine(t) table.insert(self._lines, tostring(t or "")) end
+    function obj:AddDoubleLine(l, r) table.insert(self._lines, tostring(l or "") .. " | " .. tostring(r or "")) end
     function obj:NumLines() return #self._lines + (self._title and 1 or 0) end
     function obj:SetHyperlink(link)
         local itemID = tonumber(tostring(link):match("^item:(%d+)"))

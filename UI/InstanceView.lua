@@ -49,7 +49,8 @@ function InstanceView.Create(parent, controller)
     topBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -12, -6)
     W.ApplyPanelBackdrop(topBar, 0.10, 0.08, 0.07, 0.90, 0.48, 0.39, 0.22)
 
-    local backBtn = W.CreateJournalButton(topBar, 72, 24, "< Back")
+    local loc = ns.L
+    local backBtn = W.CreateJournalButton(topBar, 76, 24, (loc and loc:T("BACK")) or "< Back")
     backBtn:SetPoint("LEFT", topBar, "LEFT", 8, 0)
     backBtn:SetScript("OnClick", function()
         if currentInst then
@@ -67,7 +68,7 @@ function InstanceView.Create(parent, controller)
     instSub:SetPoint("BOTTOMLEFT", backBtn, "BOTTOMRIGHT", 10, -1)
 
     -- Right-side View Mode & Difficulty Controls
-    local worldMapBtn = W.CreateJournalButton(topBar, 92, 24, "World Map")
+    local worldMapBtn = W.CreateJournalButton(topBar, 108, 24, (loc and loc:T("WORLD_MAP")) or "World Map")
     worldMapBtn:SetPoint("RIGHT", topBar, "RIGHT", -8, 0)
     worldMapBtn:SetScript("OnClick", function()
         if not currentInst then
@@ -81,10 +82,10 @@ function InstanceView.Create(parent, controller)
         end
     end)
 
-    local tabMap = W.CreateTabButton(topBar, 92, 24, "Dungeon Map")
+    local tabMap = W.CreateTabButton(topBar, 92, 24, (loc and loc:T("DUNGEON_MAP")) or "Dungeon Map")
     tabMap:SetPoint("RIGHT", worldMapBtn, "LEFT", -6, 0)
 
-    local tabEncounters = W.CreateTabButton(topBar, 96, 24, "Bosses")
+    local tabEncounters = W.CreateTabButton(topBar, 92, 24, (loc and loc:T("BOSSES")) or "Bosses")
     tabEncounters:SetPoint("RIGHT", tabMap, "LEFT", -4, 0)
 
     local diffButtons = {}
@@ -141,7 +142,7 @@ function InstanceView.Create(parent, controller)
 
     local allLootSub = allLootBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     allLootSub:SetPoint("BOTTOMLEFT", allLootIcon, "BOTTOMRIGHT", 8, 2)
-    allLootSub:SetText("Full drop table")
+    allLootSub:SetText((loc and loc:T("FULL_DROP_TABLE")) or "Full drop table")
 
     local allLootHl = allLootBtn:CreateTexture(nil, "HIGHLIGHT")
     allLootHl:SetTexture(W.TEX.WHITE8X8)
@@ -345,10 +346,10 @@ function InstanceView.Create(parent, controller)
     local bossStatus = banner:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     bossStatus:SetPoint("LEFT", bossTitle, "RIGHT", 8, 0)
 
-    local subTabAbilities = W.CreateTabButton(banner, 108, 22, "Abilities")
+    local subTabAbilities = W.CreateTabButton(banner, 134, 22, (loc and loc:T("ABILITIES")) or "Abilities")
     subTabAbilities:SetPoint("TOPRIGHT", banner, "TOPRIGHT", -8, -8)
 
-    local subTabLoot = W.CreateTabButton(banner, 92, 22, "Loot")
+    local subTabLoot = W.CreateTabButton(banner, 110, 22, (loc and loc:T("LOOT")) or "Loot")
     subTabLoot:SetPoint("RIGHT", subTabAbilities, "LEFT", -4, 0)
 
     bossTitle:SetPoint("RIGHT", subTabLoot, "LEFT", -8, 0)
@@ -367,7 +368,7 @@ function InstanceView.Create(parent, controller)
     -- Role-Badged Quick Mechanic Chips Row right on the Boss Overview Banner
     local quickMechLabel = banner:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     quickMechLabel:SetPoint("BOTTOMLEFT", modelCard, "BOTTOMRIGHT", 12, 10)
-    quickMechLabel:SetText("Mechanics:")
+    quickMechLabel:SetText((loc and loc:T("MECHANICS_LABEL")) or "Mechanics:")
 
     local quickMechRow = CreateFrame("Frame", nil, banner)
     quickMechRow:SetHeight(22)
@@ -461,12 +462,14 @@ function InstanceView.Create(parent, controller)
             chip.roleTex:SetTexCoord(coord[1], coord[2], coord[3], coord[4])
             chip.spellTex:SetTexture(ab.icon or W.TEX.FALLBACK_ICON)
 
-            local nameStr = ab.name or "Ability"
-            if string.len(nameStr) > 16 then
-                nameStr = string.sub(nameStr, 1, 14) .. ".."
+            local nameStr = ab.name or ((ns.L and ns.L:T("ABILITY_FALLBACK")) or "Ability")
+            local charLen = ns.Utils.Utf8Len(nameStr)
+            if charLen > 16 then
+                nameStr = ns.Utils.Utf8Sub(nameStr, 1, 14) .. ".."
+                charLen = 16
             end
             chip.label:SetText(nameStr)
-            local chipW = math.min(138, math.max(76, 44 + string.len(nameStr) * 5.8))
+            local chipW = math.min(142, math.max(76, 44 + charLen * 5.8))
 
             if usedWidth + chipW > maxWidth then
                 break
@@ -600,14 +603,23 @@ function InstanceView.Create(parent, controller)
             return
         end
 
+        local lObj = ns.L
+        backBtn:SetLabelText((lObj and lObj:T("BACK")) or "< Back")
+        worldMapBtn:SetLabelText((lObj and lObj:T("WORLD_MAP")) or "World Map")
+        tabMap:SetLabelText((lObj and lObj:T("DUNGEON_MAP")) or "Dungeon Map")
+        tabEncounters:SetLabelText((lObj and lObj:T("BOSSES")) or "Bosses")
+        allLootSub:SetText((lObj and lObj:T("FULL_DROP_TABLE")) or "Full drop table")
+        quickMechLabel:SetText((lObj and lObj:T("MECHANICS_LABEL")) or "Mechanics:")
+
         local diffs = ns.Utils.GetInstanceDifficulties(currentInst)
         currentDiff = ns.Utils.NormalizeDifficulty(currentInst, currentDiff)
         local isRaid = ns.Utils.IsRaidInstance(currentInst)
 
-        allLootTitle:SetText(isRaid and "All Raid Loot" or "All Dungeon Loot")
+        allLootTitle:SetText((lObj and lObj:T(isRaid and "ALL_RAID_LOOT" or "ALL_DUNGEON_LOOT")) or (isRaid and "All Raid Loot" or "All Dungeon Loot"))
 
         -- Top Bar
-        instTitle:SetText(currentInst.name or "Unknown Instance")
+        local instDisplayName = (lObj and lObj:InstName(currentInst)) or currentInst.name or ((lObj and lObj:T("UNKNOWN_INSTANCE")) or "Unknown Instance")
+        instTitle:SetText(instDisplayName)
         local defeatedCount, totalCount = 0, (currentInst.bosses and #currentInst.bosses) or 0
         if ns.LockoutTracker and ns.LockoutTracker.GetInstanceProgress then
             local d, t = ns.LockoutTracker:GetInstanceProgress(currentInst.id, currentDiff)
@@ -623,7 +635,7 @@ function InstanceView.Create(parent, controller)
         if lvlRange ~= "" then
             table.insert(subParts, lvlRange)
         end
-        table.insert(subParts, string.format("%d/%d Defeated", defeatedCount, totalCount))
+        table.insert(subParts, (lObj and lObj:T("DEFEATED_RATIO", defeatedCount, totalCount)) or string.format("%d/%d Defeated", defeatedCount, totalCount))
         instSub:SetText(table.concat(subParts, " | "))
 
         local useShort = (#diffs > 2) or isRaid
@@ -636,15 +648,16 @@ function InstanceView.Create(parent, controller)
             local btn = diffButtons[#diffs - idx + 1]
             local label = ns.Utils.GetDifficultyLabel(currentInst, diffId, useShort)
             local isHeroic = ns.Utils.IsHeroicDifficulty(currentInst, diffId)
+            local labelChars = ns.Utils.Utf8Len(label)
             btn._diffID = diffId
             btn.label:SetText(label)
             btn.label:ClearAllPoints()
             if isHeroic then
-                btn:SetWidth(useShort and 54 or 66)
+                btn:SetWidth(math.max(useShort and 54 or 68, math.min(92, labelChars * 6.8 + 24)))
                 btn.heroicIcon:Show()
                 btn.label:SetPoint("LEFT", btn.heroicIcon, "RIGHT", 2, 0)
             else
-                btn:SetWidth(useShort and 46 or 62)
+                btn:SetWidth(math.max(useShort and 46 or 64, math.min(88, labelChars * 6.8 + 16)))
                 btn.heroicIcon:Hide()
                 btn.label:SetPoint("CENTER", 0, 0)
             end
@@ -682,7 +695,7 @@ function InstanceView.Create(parent, controller)
             local selected = (currentBoss ~= nil and currentBoss.id == b.id)
 
             row.portraitBtn:SetBossVisual(ns.Utils.GetBossPortrait(b), defeated, selected)
-            row.nameFs:SetText(b.name or ("Boss " .. idx))
+            row.nameFs:SetText((lObj and lObj:BossName(b)) or b.name or ("Boss " .. idx))
             if selected then
                 row.bg:SetVertexColor(0.28, 0.21, 0.10, 0.95)
                 row.nameFs:SetTextColor(1.0, 0.90, 0.52)
@@ -693,14 +706,15 @@ function InstanceView.Create(parent, controller)
                 row.selBorder:Hide()
             end
 
-            local subLabel = b.title or b.subtitle or ""
+            local subLabel = (lObj and lObj:BossTitle(b)) or b.title or b.subtitle or ""
+            local defeatedText = (lObj and lObj:T("DEFEATED")) or "Defeated"
             if subLabel == "" and b.floor and b.floor > 1 then
-                subLabel = "Floor " .. b.floor
+                subLabel = (lObj and lObj:T("FLOOR_N", b.floor)) or ("Floor " .. b.floor)
             elseif defeated then
-                subLabel = "Defeated"
+                subLabel = defeatedText
             end
             row.subFs:SetText(subLabel)
-            if defeated and subLabel == "Defeated" then
+            if defeated and subLabel == defeatedText then
                 row.subFs:SetTextColor(0.35, 0.90, 0.45)
             else
                 row.subFs:SetTextColor(0.65, 0.62, 0.56)
@@ -725,28 +739,30 @@ function InstanceView.Create(parent, controller)
         ApplyBossModel()
 
         local lootCount = CountInstanceLoot(currentInst, currentBoss, currentDiff)
-        subTabLoot:SetLabelText(string.format("Loot (%d)", lootCount))
+        subTabLoot:SetLabelText((lObj and lObj:T("LOOT_COUNT", lootCount)) or string.format("Loot (%d)", lootCount))
 
+        local instDescText = (lObj and lObj:InstDesc(currentInst)) or currentInst.description or ""
         if currentBoss then
             local abCount = #ns.Utils.GetBossAbilities(currentBoss, currentDiff)
             subTabAbilities:SetEnabledState(true)
-            subTabAbilities:SetLabelText(string.format("Abilities (%d)", abCount))
-            bossTitle:SetText(currentBoss.name or "Boss")
+            subTabAbilities:SetLabelText((lObj and lObj:T("ABILITIES_COUNT", abCount)) or string.format("Abilities (%d)", abCount))
+            bossTitle:SetText((lObj and lObj:BossName(currentBoss)) or currentBoss.name or ((lObj and lObj:T("SEARCH_TAG_BOSS")) or "Boss"))
             if IsBossDefeated(currentInst, currentBoss, currentDiff) then
-                bossStatus:SetText("[Defeated]")
+                bossStatus:SetText("[" .. ((lObj and lObj:T("DEFEATED")) or "Defeated") .. "]")
                 bossStatus:SetTextColor(0.35, 0.95, 0.45)
             else
                 bossStatus:SetText("")
             end
-            local desc = currentBoss.description or currentBoss.overview or currentBoss.lore or currentInst.description or ""
+            local desc = (lObj and lObj:BossOverview(currentInst, currentBoss))
+                or currentBoss.description or currentBoss.overview or currentBoss.lore or instDescText
             bossDesc:SetText(desc)
         else
             currentSubTab = "loot"
             subTabAbilities:SetEnabledState(false)
-            subTabAbilities:SetLabelText("Abilities")
-            bossTitle:SetText((currentInst.name or "Dungeon") .. " - All Loot")
+            subTabAbilities:SetLabelText((lObj and lObj:T("ABILITIES")) or "Abilities")
+            bossTitle:SetText(instDisplayName .. " - " .. ((lObj and lObj:T("ALL_LOOT")) or "All Loot"))
             bossStatus:SetText("")
-            bossDesc:SetText(currentInst.description or "Browse all item drops across every encounter in this instance.")
+            bossDesc:SetText(instDescText)
         end
 
         RefreshQuickMechanicChips()
@@ -767,6 +783,11 @@ function InstanceView.Create(parent, controller)
 
     if ns.Events then
         ns.Events:Register("LOCKOUT_UPDATED", function()
+            if frame:IsVisible() and currentInst then
+                frame:Refresh()
+            end
+        end)
+        ns.Events:Register("LOCALE_CHANGED", function()
             if frame:IsVisible() and currentInst then
                 frame:Refresh()
             end
