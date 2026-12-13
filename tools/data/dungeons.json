@@ -553,9 +553,9 @@
     },
     "aliases": [
       "Maraudon - Purple Crystals",
-      "Maraudon - Foulspore Cavern"
+      "Maraudon - The Wicked Grotto"
     ],
-    "description": "Foulspore Cavern winds through corrupted satyr groves and cursed spirit halls toward Celebras the Cursed.",
+    "description": "The Wicked Grotto winds through corrupted satyr groves and fungal tunnels led by Lord Vyletongue.",
     "minLevel": 39,
     "maxLevel": 49,
     "recLevel": 43,
@@ -589,9 +589,9 @@
     },
     "aliases": [
       "Maraudon - Orange Crystals",
-      "Maraudon - The Wicked Grotto"
+      "Maraudon - Foulspore Cavern"
     ],
-    "description": "The Wicked Grotto teems with toxic slimes, noxious elementals, and corrupted lashers led by Noxxion and Razorlash.",
+    "description": "Foulspore Cavern teems with toxic slimes, noxious elementals, and corrupted lashers led by Noxxion and Razorlash.",
     "minLevel": 41,
     "maxLevel": 51,
     "recLevel": 45,

@@ -14,6 +14,7 @@ Data\ItemMeta.lua
 Data\Classic.lua
 Data\TBC.lua
 Data\WotLK.lua
+Data\LfgRoutes.lua
 
 Core.lua
 

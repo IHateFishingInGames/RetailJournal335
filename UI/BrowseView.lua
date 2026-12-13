@@ -298,6 +298,13 @@ function BrowseView.Create(parent, controller)
                 GameTooltip:AddLine(" ")
                 GameTooltip:AddLine(descText, 1, 1, 1, true)
             end
+            if ns.LfgGuide and ns.LfgGuide.GetInstanceSummaryLine then
+                local lfgLine = ns.LfgGuide:GetInstanceSummaryLine(inst)
+                if lfgLine and lfgLine ~= "" then
+                    GameTooltip:AddLine(" ")
+                    GameTooltip:AddLine(lfgLine, 1.0, 0.82, 0.28, true)
+                end
+            end
             local dCount, tCount = GetLockoutProgress(inst, self.activeDiff or 1)
             if tCount > 0 then
                 GameTooltip:AddLine(" ")
@@ -492,6 +499,7 @@ function BrowseView.Create(parent, controller)
             end
             card.levelLabel:SetText(lvlText)
 
+            local supportsHeroic = ns.Utils.InstanceSupportsHeroic(inst)
             if supportsHeroic then
                 card.heroicBadge:Show()
             else

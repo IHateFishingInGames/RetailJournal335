@@ -346,6 +346,33 @@ function Widgets.CreateBossPortrait(parent, size)
     defeated:Hide()
     btn.defeatedBadge = defeated
 
+    local lfgBadge = CreateFrame("Frame", nil, btn)
+    lfgBadge:SetHeight(13)
+    lfgBadge:SetWidth(14)
+    lfgBadge:SetPoint("TOPLEFT", btn, "TOPLEFT", -3, 3)
+    if type(lfgBadge.SetFrameLevel) == "function" and type(btn.GetFrameLevel) == "function" then
+        lfgBadge:SetFrameLevel((btn:GetFrameLevel() or 1) + 4)
+    end
+    local lfgBorder = lfgBadge:CreateTexture(nil, "BACKGROUND")
+    lfgBorder:SetAllPoints()
+    lfgBorder:SetTexture(Widgets.TEX.WHITE8X8)
+    lfgBorder:SetVertexColor(0.95, 0.74, 0.22, 0.95)
+    lfgBadge.border = lfgBorder
+
+    local lfgBg = lfgBadge:CreateTexture(nil, "BORDER")
+    lfgBg:SetPoint("TOPLEFT", 1, -1)
+    lfgBg:SetPoint("BOTTOMRIGHT", -1, 1)
+    lfgBg:SetTexture(Widgets.TEX.WHITE8X8)
+    lfgBg:SetVertexColor(0.16, 0.11, 0.04, 0.96)
+    lfgBadge.bg = lfgBg
+
+    local lfgText = lfgBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    lfgText:SetPoint("CENTER", 0, 0)
+    lfgText:SetText("")
+    lfgBadge.text = lfgText
+    lfgBadge:Hide()
+    btn.lfgBadge = lfgBadge
+
     btn._selected = false
 
     btn:SetScript("OnEnter", function(self)
@@ -357,7 +384,7 @@ function Widgets.CreateBossPortrait(parent, size)
         end
     end)
 
-    function btn:SetBossVisual(portraitPath, isDefeated, isSelected)
+    function btn:SetBossVisual(portraitPath, isDefeated, isSelected, inst, boss)
         local path = portraitPath or Widgets.TEX.FALLBACK_ICON
         if type(path) == "string" and path:find("Textures[\\/]Portraits") then
             self.portrait:SetTexture(path)
@@ -376,6 +403,13 @@ function Widgets.CreateBossPortrait(parent, size)
             self.defeatedBadge:Show()
         else
             self.defeatedBadge:Hide()
+        end
+        if self.lfgBadge then
+            if inst and boss and ns.LfgGuide and ns.LfgGuide.ApplyBadgeVisual then
+                ns.LfgGuide:ApplyBadgeVisual(self.lfgBadge, inst, boss)
+            else
+                self.lfgBadge:Hide()
+            end
         end
         self._selected = isSelected and true or false
         if self._selected then

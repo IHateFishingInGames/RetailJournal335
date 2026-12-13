@@ -1298,15 +1298,15 @@ const DUNGEON_BOSS_SPECS = {
     maraudon_purple: {
         pageTables: ['Maraudon1'],
         bosses: [
-            { name: 'Noxxion', section: 'Noxxion', floor: 1 },
-            { name: 'Razorlash', section: 'Razorlash', floor: 1 },
+            { name: 'Lord Vyletongue', section: 'Lord Vyletongue', floor: 1 },
+            { name: 'Meshlok the Harvester', section: 'Meshlok the Harvester', floor: 1 },
         ],
     },
     maraudon_orange: {
         pageTables: ['Maraudon1'],
         bosses: [
-            { name: 'Lord Vyletongue', section: 'Lord Vyletongue', floor: 1 },
-            { name: 'Meshlok the Harvester', section: 'Meshlok the Harvester', floor: 1 },
+            { name: 'Noxxion', section: 'Noxxion', floor: 1 },
+            { name: 'Razorlash', section: 'Razorlash', floor: 1 },
         ],
     },
     maraudon_pristine: {

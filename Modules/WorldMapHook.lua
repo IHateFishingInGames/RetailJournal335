@@ -316,6 +316,15 @@ function WorldMapHook:ShowBossTooltip(pin, useWorldMapTooltip)
         tooltip:AddLine(summary, 0.82, 0.82, 0.78, true)
     end
 
+    if ns.LfgGuide and ns.LfgGuide.GetBossTooltipLine then
+        local lfgLine, lfgColor = ns.LfgGuide:GetBossTooltipLine(pin.inst, pin.boss)
+        if lfgLine and lfgLine ~= "" then
+            local lc = lfgColor or { 1.0, 0.84, 0.28 }
+            tooltip:AddLine(" ")
+            tooltip:AddLine(lfgLine, lc[1], lc[2], lc[3], true)
+        end
+    end
+
     local defeated = ns.LockoutTracker and ns.LockoutTracker.IsBossDefeated
         and ns.LockoutTracker:IsBossDefeated(pin.inst.id, pin.boss.id, pin.difficulty)
     tooltip:AddLine(" ")
@@ -390,6 +399,32 @@ function WorldMapHook:CreateBossPin(parent, size, options)
     badge:Hide()
     pin.defeatedBadge = badge
 
+    local lfgBadge = CreateFrame("Frame", nil, pin)
+    lfgBadge:SetSize(14, 13)
+    lfgBadge:SetPoint("TOPLEFT", pin, "TOPLEFT", -3, 3)
+    if type(lfgBadge.SetFrameLevel) == "function" and type(pin.GetFrameLevel) == "function" then
+        lfgBadge:SetFrameLevel((pin:GetFrameLevel() or 1) + 4)
+    end
+    local lfgBorder = lfgBadge:CreateTexture(nil, "BACKGROUND")
+    lfgBorder:SetAllPoints()
+    lfgBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
+    lfgBorder:SetVertexColor(0.95, 0.74, 0.22, 0.96)
+    lfgBadge.border = lfgBorder
+
+    local lfgBg = lfgBadge:CreateTexture(nil, "BORDER")
+    lfgBg:SetPoint("TOPLEFT", 1, -1)
+    lfgBg:SetPoint("BOTTOMRIGHT", -1, 1)
+    lfgBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+    lfgBg:SetVertexColor(0.16, 0.11, 0.04, 0.96)
+    lfgBadge.bg = lfgBg
+
+    local lfgText = lfgBadge:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    lfgText:SetPoint("CENTER", 0, 0)
+    lfgText:SetText("")
+    lfgBadge.text = lfgText
+    lfgBadge:Hide()
+    pin.lfgBadge = lfgBadge
+
     function pin:ApplyPinScale(scale)
         local s = tonumber(scale) or 1.0
         local curSize = math.max(20, math.floor((self._pinSize or DEFAULT_PIN_SIZE) * s + 0.5))
@@ -408,6 +443,9 @@ function WorldMapHook:CreateBossPin(parent, size, options)
         if self.defeatedBadge then
             local bs = math.max(10, math.floor(curSize * 0.42))
             self.defeatedBadge:SetSize(bs, bs)
+        end
+        if self.lfgBadge and type(self.lfgBadge.SetScale) == "function" then
+            self.lfgBadge:SetScale(math.max(0.80, math.min(1.20, s)))
         end
     end
 
@@ -507,6 +545,14 @@ function WorldMapHook:ConfigureBossPin(pin, inst, boss, difficulty, isHighlighte
             if type(pin.highlight.SetScale) == "function" then
                 pin.highlight:SetScale(1.0)
             end
+        end
+    end
+
+    if pin.lfgBadge then
+        if ns.LfgGuide and ns.LfgGuide.ApplyBadgeVisual then
+            ns.LfgGuide:ApplyBadgeVisual(pin.lfgBadge, inst, boss)
+        else
+            pin.lfgBadge:Hide()
         end
     end
 end

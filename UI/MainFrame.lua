@@ -271,6 +271,11 @@ local function BuildMainFrame()
                         onClick = nil,
                     })
                 end
+            elseif activeBossID == nil and activeTab == "lfg" then
+                table.insert(items, {
+                    text = (lObj and lObj:T("LFG_ROSTER_BTN_TITLE")) or "LFG Reward Order",
+                    onClick = nil,
+                })
             elseif activeBossID == nil and activeTab ~= "map" then
                 table.insert(items, {
                     text = (lObj and lObj:T("ALL_LOOT")) or "All Loot",
@@ -376,7 +381,7 @@ local function BuildMainFrame()
         activeExpansion = ns.Utils.NormalizeExpansion(inst)
         activeView = "instance"
         activeTab = tab or "bosses"
-        if tab == "all_loot" then
+        if tab == "all_loot" or tab == "lfg" then
             activeBossID = nil
         elseif inst.bosses and #inst.bosses > 0 then
             activeBossID = inst.bosses[1].id

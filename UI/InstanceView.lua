@@ -116,13 +116,13 @@ function InstanceView.Create(parent, controller)
 
     -- "All Dungeon Loot" button at top of roster
     local allLootBtn = CreateFrame("Button", nil, rosterPanel)
-    allLootBtn:SetHeight(42)
+    allLootBtn:SetHeight(38)
     allLootBtn:SetPoint("TOPLEFT", rosterPanel, "TOPLEFT", 6, -6)
     allLootBtn:SetPoint("TOPRIGHT", rosterPanel, "TOPRIGHT", -6, -6)
     W.ApplyPanelBackdrop(allLootBtn, 0.14, 0.11, 0.08, 0.95, 0.52, 0.42, 0.22)
 
     local allLootIcon = allLootBtn:CreateTexture(nil, "ARTWORK")
-    allLootIcon:SetSize(28, 28)
+    allLootIcon:SetSize(26, 26)
     allLootIcon:SetPoint("LEFT", allLootBtn, "LEFT", 7, 0)
     if SetPortraitToTexture then
         SetPortraitToTexture(allLootIcon, "Interface\\Icons\\INV_Box_02")
@@ -132,16 +132,22 @@ function InstanceView.Create(parent, controller)
 
     local allLootRing = allLootBtn:CreateTexture(nil, "OVERLAY")
     allLootRing:SetTexture(W.TEX.BOSS_RING)
-    allLootRing:SetSize(34, 34)
+    allLootRing:SetSize(32, 32)
     allLootRing:SetPoint("CENTER", allLootIcon, "CENTER", 0, 0)
 
     local allLootTitle = allLootBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    allLootTitle:SetPoint("TOPLEFT", allLootIcon, "TOPRIGHT", 8, -2)
+    allLootTitle:SetPoint("TOPLEFT", allLootIcon, "TOPRIGHT", 8, -1)
+    allLootTitle:SetPoint("RIGHT", allLootBtn, "RIGHT", -6, 0)
+    allLootTitle:SetJustifyH("LEFT")
+    allLootTitle:SetWordWrap(false)
     allLootTitle:SetText("All Dungeon Loot")
     allLootTitle:SetTextColor(1.0, 0.86, 0.42)
 
     local allLootSub = allLootBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    allLootSub:SetPoint("BOTTOMLEFT", allLootIcon, "BOTTOMRIGHT", 8, 2)
+    allLootSub:SetPoint("BOTTOMLEFT", allLootIcon, "BOTTOMRIGHT", 8, 1)
+    allLootSub:SetPoint("RIGHT", allLootBtn, "RIGHT", -6, 0)
+    allLootSub:SetJustifyH("LEFT")
+    allLootSub:SetWordWrap(false)
     allLootSub:SetText((loc and loc:T("FULL_DROP_TABLE")) or "Full drop table")
 
     local allLootHl = allLootBtn:CreateTexture(nil, "HIGHLIGHT")
@@ -156,8 +162,78 @@ function InstanceView.Create(parent, controller)
         end
     end)
 
+    -- "LFG Reward Order" button directly under All Dungeon Loot (shown on 5-man LFG dungeons)
+    local lfgBtn = CreateFrame("Button", nil, rosterPanel)
+    lfgBtn:SetHeight(38)
+    lfgBtn:SetPoint("TOPLEFT", allLootBtn, "BOTTOMLEFT", 0, -4)
+    lfgBtn:SetPoint("TOPRIGHT", allLootBtn, "BOTTOMRIGHT", 0, -4)
+    W.ApplyPanelBackdrop(lfgBtn, 0.11, 0.14, 0.10, 0.95, 0.38, 0.62, 0.32)
+
+    local lfgRing = lfgBtn:CreateTexture(nil, "ARTWORK")
+    lfgRing:SetTexture(W.TEX.ROLE_RING)
+    lfgRing:SetSize(30, 30)
+    lfgRing:SetPoint("LEFT", lfgBtn, "LEFT", 5, 0)
+    lfgRing:SetVertexColor(0.35, 0.92, 0.45, 0.95)
+
+    local lfgIcon = lfgBtn:CreateTexture(nil, "OVERLAY")
+    lfgIcon:SetTexture(W.TEX.LFG_ROLES)
+    lfgIcon:SetTexCoord(0, 19/64, 1/64, 20/64)
+    lfgIcon:SetSize(20, 20)
+    lfgIcon:SetPoint("CENTER", lfgRing, "CENTER", 0, 0)
+
+    local lfgBtnCheck = lfgBtn:CreateTexture(nil, "OVERLAY")
+    lfgBtnCheck:SetTexture(W.TEX.DEFEATED_BADGE)
+    lfgBtnCheck:SetSize(13, 13)
+    lfgBtnCheck:SetPoint("BOTTOMRIGHT", lfgRing, "BOTTOMRIGHT", 2, -2)
+    lfgBtnCheck:Hide()
+
+    local lfgBtnTitle = lfgBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    lfgBtnTitle:SetPoint("TOPLEFT", lfgRing, "TOPRIGHT", 6, -1)
+    lfgBtnTitle:SetPoint("RIGHT", lfgBtn, "RIGHT", -6, 0)
+    lfgBtnTitle:SetJustifyH("LEFT")
+    lfgBtnTitle:SetWordWrap(false)
+    lfgBtnTitle:SetText((loc and loc:T("LFG_ROSTER_BTN_TITLE")) or "LFG Reward Order")
+    lfgBtnTitle:SetTextColor(0.55, 0.95, 0.62)
+
+    local lfgBtnSub = lfgBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    lfgBtnSub:SetPoint("BOTTOMLEFT", lfgRing, "BOTTOMRIGHT", 6, 1)
+    lfgBtnSub:SetPoint("RIGHT", lfgBtn, "RIGHT", -6, 0)
+    lfgBtnSub:SetJustifyH("LEFT")
+    lfgBtnSub:SetWordWrap(false)
+
+    local lfgHl = lfgBtn:CreateTexture(nil, "HIGHLIGHT")
+    lfgHl:SetTexture(W.TEX.WHITE8X8)
+    lfgHl:SetVertexColor(0.35, 0.92, 0.45, 0.16)
+    lfgHl:SetPoint("TOPLEFT", 3, -3)
+    lfgHl:SetPoint("BOTTOMRIGHT", -3, 3)
+
+    lfgBtn:SetScript("OnClick", function()
+        if currentInst then
+            ns.UI:OpenInstance(currentInst.id, "lfg")
+        end
+    end)
+    lfgBtn:SetScript("OnEnter", function(self)
+        if not currentInst or not ns.LfgGuide then return end
+        local route = ns.LfgGuide:GetRoute(currentInst)
+        if not route then return end
+        local lObj = ns.L
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText((lObj and lObj:T("LFG_PANEL_HEADER")) or "LFG Completion Order (Reward Path)", 0.45, 0.96, 0.55)
+        if route.summaryKey then
+            local sumTxt = (lObj and lObj:T(route.summaryKey)) or ""
+            if sumTxt ~= "" then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine(sumTxt, 1, 1, 1, true)
+            end
+        end
+        GameTooltip:Show()
+    end)
+    lfgBtn:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
     local rosterScroll, rosterChild = W.CreateScrollArea(rosterPanel)
-    rosterScroll:SetPoint("TOPLEFT", allLootBtn, "BOTTOMLEFT", 0, -6)
+    rosterScroll:SetPoint("TOPLEFT", lfgBtn, "BOTTOMLEFT", 0, -5)
     rosterScroll:SetPoint("BOTTOMRIGHT", rosterPanel, "BOTTOMRIGHT", -6, 6)
 
     local bossRows = {}
@@ -221,6 +297,369 @@ function InstanceView.Create(parent, controller)
     local rightHost = CreateFrame("Frame", nil, frame)
     rightHost:SetPoint("TOPLEFT", rosterPanel, "TOPRIGHT", 8, 0)
     rightHost:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 10)
+
+    -- LFG Completion Path View Container (Step-by-step reward sequence)
+    local lfgPanel = CreateFrame("Frame", nil, rightHost)
+    lfgPanel:SetAllPoints(rightHost)
+    W.ApplyPanelBackdrop(lfgPanel, 0.07, 0.06, 0.05, 0.94, 0.42, 0.60, 0.32)
+    lfgPanel:Hide()
+
+    local lfgHeader = CreateFrame("Frame", nil, lfgPanel)
+    lfgHeader:SetHeight(88)
+    lfgHeader:SetPoint("TOPLEFT", lfgPanel, "TOPLEFT", 8, -8)
+    lfgHeader:SetPoint("TOPRIGHT", lfgPanel, "TOPRIGHT", -8, -8)
+    W.ApplyPanelBackdrop(lfgHeader, 0.10, 0.12, 0.09, 0.95, 0.42, 0.68, 0.36)
+
+    local lfgHeadRing = lfgHeader:CreateTexture(nil, "ARTWORK")
+    lfgHeadRing:SetTexture(W.TEX.ROLE_RING)
+    lfgHeadRing:SetSize(48, 48)
+    lfgHeadRing:SetPoint("LEFT", lfgHeader, "LEFT", 10, 0)
+    lfgHeadRing:SetVertexColor(0.35, 0.92, 0.45, 0.98)
+
+    local lfgHeadIcon = lfgHeader:CreateTexture(nil, "OVERLAY")
+    lfgHeadIcon:SetTexture(W.TEX.LFG_ROLES)
+    lfgHeadIcon:SetTexCoord(0, 19/64, 1/64, 20/64)
+    lfgHeadIcon:SetSize(30, 30)
+    lfgHeadIcon:SetPoint("CENTER", lfgHeadRing, "CENTER", 0, 0)
+
+    local lfgHeadDone = lfgHeader:CreateTexture(nil, "OVERLAY")
+    lfgHeadDone:SetTexture(W.TEX.DEFEATED_BADGE)
+    lfgHeadDone:SetSize(18, 18)
+    lfgHeadDone:SetPoint("BOTTOMRIGHT", lfgHeadRing, "BOTTOMRIGHT", 3, -3)
+    lfgHeadDone:Hide()
+
+    local lfgHeaderTitle = lfgHeader:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    lfgHeaderTitle:SetPoint("TOPLEFT", lfgHeadRing, "TOPRIGHT", 10, -4)
+    lfgHeaderTitle:SetPoint("RIGHT", lfgHeader, "RIGHT", -10, 0)
+    lfgHeaderTitle:SetJustifyH("LEFT")
+    lfgHeaderTitle:SetWordWrap(false)
+    lfgHeaderTitle:SetTextColor(0.55, 0.96, 0.62)
+
+    local lfgHeaderSub = lfgHeader:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    lfgHeaderSub:SetPoint("TOPLEFT", lfgHeaderTitle, "BOTTOMLEFT", 0, -4)
+    lfgHeaderSub:SetPoint("RIGHT", lfgHeader, "RIGHT", -10, 0)
+    lfgHeaderSub:SetJustifyH("LEFT")
+    lfgHeaderSub:SetWordWrap(false)
+
+    local lfgHeaderSummary = lfgHeader:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lfgHeaderSummary:SetPoint("TOPLEFT", lfgHeaderSub, "BOTTOMLEFT", 0, -5)
+    lfgHeaderSummary:SetPoint("BOTTOMRIGHT", lfgHeader, "BOTTOMRIGHT", -10, 6)
+    lfgHeaderSummary:SetJustifyH("LEFT")
+    lfgHeaderSummary:SetJustifyV("TOP")
+    lfgHeaderSummary:SetWordWrap(true)
+    lfgHeaderSummary:SetTextColor(0.92, 0.90, 0.84)
+
+    local lfgScroll, lfgChild = W.CreateScrollArea(lfgPanel)
+    lfgScroll:SetPoint("TOPLEFT", lfgHeader, "BOTTOMLEFT", 0, -6)
+    lfgScroll:SetPoint("BOTTOMRIGHT", lfgPanel, "BOTTOMRIGHT", -8, 8)
+
+    local lfgStepCards = {}
+
+    local function AcquireLfgBossChip(card, chipIdx)
+        if card.chips[chipIdx] then
+            return card.chips[chipIdx]
+        end
+        local chip = CreateFrame("Button", nil, card)
+        chip:SetSize(244, 42)
+        W.ApplyPanelBackdrop(chip, 0.14, 0.11, 0.08, 0.94, 0.45, 0.37, 0.22)
+
+        local hl = chip:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetTexture(W.TEX.WHITE8X8)
+        hl:SetVertexColor(0.95, 0.80, 0.32, 0.16)
+        hl:SetPoint("TOPLEFT", 2, -2)
+        hl:SetPoint("BOTTOMRIGHT", -2, 2)
+
+        local pBtn = W.CreateBossPortrait(chip, 32)
+        pBtn:SetPoint("LEFT", chip, "LEFT", 6, 0)
+        chip.portraitBtn = pBtn
+
+        local nameFs = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        nameFs:SetPoint("TOPLEFT", pBtn, "TOPRIGHT", 7, -4)
+        nameFs:SetPoint("RIGHT", chip, "RIGHT", -6, 0)
+        nameFs:SetJustifyH("LEFT")
+        nameFs:SetWordWrap(false)
+        chip.nameFs = nameFs
+
+        local subFs = chip:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        subFs:SetPoint("BOTTOMLEFT", pBtn, "BOTTOMRIGHT", 7, 4)
+        subFs:SetPoint("RIGHT", chip, "RIGHT", -6, 0)
+        subFs:SetJustifyH("LEFT")
+        subFs:SetWordWrap(false)
+        chip.subFs = subFs
+
+        local function OnChipClick()
+            if chip.boss and currentInst then
+                ns.UI:OpenEncounter(currentInst.id, chip.boss.id, "loot")
+            end
+        end
+        chip:SetScript("OnClick", OnChipClick)
+        pBtn:SetScript("OnClick", OnChipClick)
+
+        local function OnChipEnter(self)
+            if not (chip.boss and currentInst) then return end
+            local lObj = ns.L
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText((lObj and lObj:BossName(chip.boss)) or chip.boss.name or "Boss", 1.0, 0.84, 0.36)
+            if ns.LfgGuide and ns.LfgGuide.GetBossTooltipLine then
+                local tipLine, tipCol = ns.LfgGuide:GetBossTooltipLine(currentInst, chip.boss)
+                if tipLine and tipLine ~= "" then
+                    local c = tipCol or { 1.0, 0.82, 0.30 }
+                    GameTooltip:AddLine(" ")
+                    GameTooltip:AddLine(tipLine, c[1], c[2], c[3], true)
+                end
+            elseif chip.extraNote and chip.extraNote ~= "" then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine(chip.extraNote, 0.85, 0.85, 0.85, true)
+            end
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine((lObj and lObj:T("CLICK_VIEW_GUIDE")) or "Click to view loot & encounter guide", 0.40, 0.80, 1.0)
+            GameTooltip:Show()
+        end
+        chip:SetScript("OnEnter", OnChipEnter)
+        pBtn:SetScript("OnEnter", OnChipEnter)
+        local function OnChipLeave()
+            GameTooltip:Hide()
+        end
+        chip:SetScript("OnLeave", OnChipLeave)
+        pBtn:SetScript("OnLeave", OnChipLeave)
+
+        card.chips[chipIdx] = chip
+        return chip
+    end
+
+    local function AcquireLfgStepCard(idx)
+        if lfgStepCards[idx] then
+            return lfgStepCards[idx]
+        end
+        local card = CreateFrame("Frame", nil, lfgChild)
+        W.ApplyPanelBackdrop(card, 0.11, 0.09, 0.07, 0.94, 0.48, 0.39, 0.22)
+
+        local titleFs = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        titleFs:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -8)
+        titleFs:SetPoint("RIGHT", card, "RIGHT", -92, 0)
+        titleFs:SetJustifyH("LEFT")
+        titleFs:SetWordWrap(false)
+        card.titleFs = titleFs
+
+        local statusFs = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        statusFs:SetPoint("TOPRIGHT", card, "TOPRIGHT", -10, -9)
+        statusFs:SetJustifyH("RIGHT")
+        card.statusFs = statusFs
+
+        local noteFs = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        noteFs:SetPoint("TOPLEFT", titleFs, "BOTTOMLEFT", 0, -4)
+        noteFs:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+        noteFs:SetJustifyH("LEFT")
+        noteFs:SetJustifyV("TOP")
+        noteFs:SetWordWrap(true)
+        noteFs:SetTextColor(0.84, 0.82, 0.76)
+        card.noteFs = noteFs
+
+        card.chips = {}
+        lfgStepCards[idx] = card
+        return card
+    end
+
+    local function RefreshLfgPanel()
+        for i = 1, #lfgStepCards do
+            lfgStepCards[i]:Hide()
+        end
+        if not currentInst then
+            return
+        end
+        local lObj = ns.L
+        local route = ns.LfgGuide and ns.LfgGuide:GetRoute(currentInst)
+        if not route then
+            return
+        end
+
+        local instDisplayName = (lObj and lObj:InstName(currentInst)) or currentInst.name or "Dungeon"
+        local doneSteps, totalSteps, rewardDone = ns.LfgGuide:GetStepsProgress(currentInst, currentDiff)
+        lfgHeaderTitle:SetText(instDisplayName .. " - " .. ((lObj and lObj:T("LFG_PANEL_HEADER")) or "LFG Completion Order (Reward Path)"))
+        lfgHeaderSub:SetText((lObj and lObj:T("LFG_PANEL_SUB_FMT", doneSteps, totalSteps)) or string.format("Steps Completed: %d / %d", doneSteps, totalSteps))
+        if rewardDone then
+            lfgHeaderSub:SetTextColor(0.38, 0.95, 0.48)
+            lfgHeadDone:Show()
+        else
+            lfgHeaderSub:SetTextColor(1.0, 0.84, 0.34)
+            lfgHeadDone:Hide()
+        end
+
+        local sumText = (lObj and route.summaryKey and lObj:T(route.summaryKey)) or ""
+        lfgHeaderSummary:SetText(sumText)
+
+        local childW = (lfgChild.GetWidth and lfgChild:GetWidth()) or 530
+        if childW < 300 then childW = 530 end
+        local chipW = math.floor((childW - 30) / 2)
+        if chipW < 180 then chipW = 180 end
+
+        local yOffset = 0
+        local cardIdx = 0
+
+        local steps = route.steps or {}
+        for sIdx, step in ipairs(steps) do
+            cardIdx = cardIdx + 1
+            local card = AcquireLfgStepCard(cardIdx)
+            for cIdx = 1, #card.chips do
+                card.chips[cIdx]:Hide()
+            end
+
+            local stepDone, defCount, needCount = ns.LfgGuide:IsStepDefeated(currentInst, step, currentDiff)
+            local isFinal = (step.mode == "FINAL")
+            if isFinal then
+                card:SetBackdropColor(0.09, 0.14, 0.09, 0.96)
+                card:SetBackdropBorderColor(0.32, 0.82, 0.42, 0.95)
+                card.titleFs:SetText((lObj and lObj:T("LFG_STEP_TAG_FINAL", sIdx)) or string.format("Step %d - FINAL BOSS (LFG Reward)", sIdx))
+                card.titleFs:SetTextColor(0.55, 0.98, 0.62)
+            elseif stepDone then
+                card:SetBackdropColor(0.09, 0.13, 0.09, 0.94)
+                card:SetBackdropBorderColor(0.32, 0.72, 0.38, 0.88)
+                card.titleFs:SetTextColor(0.55, 0.92, 0.58)
+            else
+                card:SetBackdropColor(0.12, 0.10, 0.08, 0.94)
+                card:SetBackdropBorderColor(0.68, 0.52, 0.24, 0.92)
+                card.titleFs:SetTextColor(1.0, 0.84, 0.34)
+            end
+
+            if not isFinal then
+                if step.mode == "ANY" then
+                    card.titleFs:SetText((lObj and lObj:T("LFG_STEP_TAG_ANY", sIdx, defCount, needCount)) or string.format("Step %d - Kill All (%d/%d in any order)", sIdx, defCount, needCount))
+                elseif step.mode == "EITHER" then
+                    card.titleFs:SetText((lObj and lObj:T("LFG_STEP_TAG_EITHER", sIdx, defCount, needCount)) or string.format("Step %d - Random Encounter (%d/%d)", sIdx, defCount, needCount))
+                else
+                    card.titleFs:SetText((lObj and lObj:T("LFG_STEP_TAG_SEQ", sIdx)) or string.format("Step %d - Required", sIdx))
+                end
+            end
+
+            if stepDone then
+                card.statusFs:SetText("[" .. ((lObj and lObj:T("DEFEATED")) or "Defeated") .. "]")
+                card.statusFs:SetTextColor(0.35, 0.95, 0.45)
+            else
+                card.statusFs:SetText(string.format("%d/%d", defCount, needCount))
+                card.statusFs:SetTextColor(1.0, 0.82, 0.32)
+            end
+
+            local noteText = (lObj and step.noteKey and lObj:T(step.noteKey)) or ""
+            card.noteFs:SetText(noteText)
+            local noteLen = (ns.Utils and ns.Utils.Utf8Len and ns.Utils.Utf8Len(noteText)) or string.len(noteText)
+            local noteLines = noteText ~= "" and math.max(1, math.ceil(noteLen / 72)) or 0
+            local noteH = noteLines > 0 and math.max(noteLines * 14 + 4, (card.noteFs.GetStringHeight and card.noteFs:GetStringHeight()) or 0) or 0
+
+            local chipStartY = 30 + (noteH > 0 and (noteH + 6) or 0)
+            local bossList = step.bosses or {}
+            local cShown = 0
+            for _, bid in ipairs(bossList) do
+                local bossObj = ns.LfgGuide:FindBossObject(currentInst, bid)
+                if bossObj then
+                    cShown = cShown + 1
+                    local chip = AcquireLfgBossChip(card, cShown)
+                    chip.boss = bossObj
+                    chip.extraNote = noteText
+                    chip:SetWidth(chipW)
+
+                    local col = (cShown - 1) % 2
+                    local r = math.floor((cShown - 1) / 2)
+                    local cx = 10 + col * (chipW + 10)
+                    local cy = chipStartY + r * 46
+                    chip:ClearAllPoints()
+                    chip:SetPoint("TOPLEFT", card, "TOPLEFT", cx, -cy)
+
+                    local bDef = IsBossDefeated(currentInst, bossObj, currentDiff)
+                    chip.portraitBtn:SetBossVisual(ns.Utils.GetBossPortrait(bossObj), bDef, false, currentInst, bossObj)
+                    chip.nameFs:SetText((lObj and lObj:BossName(bossObj)) or bossObj.name or bid)
+                    chip.nameFs:SetTextColor(bDef and 0.65 or 1.0, bDef and 0.95 or 0.88, bDef and 0.68 or 0.45)
+
+                    local lootCount = #ns.Utils.GetBossLoot(bossObj, currentDiff)
+                    local subTxt = bDef
+                        and ((lObj and lObj:T("DEFEATED")) or "Defeated")
+                        or ((lObj and lObj:T("LOOT_COUNT", lootCount)) or string.format("Loot (%d)", lootCount))
+                    chip.subFs:SetText(subTxt)
+                    if bDef then
+                        chip.subFs:SetTextColor(0.35, 0.92, 0.45)
+                    else
+                        chip.subFs:SetTextColor(0.70, 0.68, 0.62)
+                    end
+                    chip:Show()
+                end
+            end
+
+            local chipRows = math.max(1, math.ceil(cShown / 2))
+            local cardH = chipStartY + chipRows * 46 + 8
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", lfgChild, "TOPLEFT", 0, -yOffset)
+            card:SetPoint("TOPRIGHT", lfgChild, "TOPRIGHT", 0, -yOffset)
+            card:SetHeight(cardH)
+            card:Show()
+            yOffset = yOffset + cardH + 8
+        end
+
+        -- Optional Bosses Card
+        cardIdx = cardIdx + 1
+        local optCard = AcquireLfgStepCard(cardIdx)
+        for cIdx = 1, #optCard.chips do
+            optCard.chips[cIdx]:Hide()
+        end
+        optCard:SetBackdropColor(0.09, 0.08, 0.07, 0.90)
+        optCard:SetBackdropBorderColor(0.42, 0.36, 0.24, 0.80)
+        optCard.titleFs:SetText((lObj and lObj:T("LFG_OPT_SECTION")) or "Optional Bosses (Can Be Skipped for LFG Reward)")
+        optCard.titleFs:SetTextColor(0.78, 0.74, 0.66)
+
+        local optList = route.optional or {}
+        optCard.statusFs:SetText(tostring(#optList))
+        optCard.statusFs:SetTextColor(0.65, 0.62, 0.56)
+
+        local optCardH = 38
+        if #optList == 0 then
+            local noneTxt = (lObj and lObj:T("LFG_NO_OPTIONAL")) or "No optional bosses."
+            optCard.noteFs:SetText(noneTxt)
+            optCardH = 54
+        else
+            optCard.noteFs:SetText("")
+            local cShown = 0
+            for _, opt in ipairs(optList) do
+                local bossObj = ns.LfgGuide:FindBossObject(currentInst, opt.id)
+                if bossObj then
+                    cShown = cShown + 1
+                    local chip = AcquireLfgBossChip(optCard, cShown)
+                    chip.boss = bossObj
+                    chip.extraNote = (lObj and opt.noteKey and lObj:T(opt.noteKey)) or ""
+                    chip:SetWidth(chipW)
+
+                    local col = (cShown - 1) % 2
+                    local r = math.floor((cShown - 1) / 2)
+                    local cx = 10 + col * (chipW + 10)
+                    local cy = 32 + r * 46
+                    chip:ClearAllPoints()
+                    chip:SetPoint("TOPLEFT", optCard, "TOPLEFT", cx, -cy)
+
+                    local bDef = IsBossDefeated(currentInst, bossObj, currentDiff)
+                    chip.portraitBtn:SetBossVisual(ns.Utils.GetBossPortrait(bossObj), bDef, false, currentInst, bossObj)
+                    chip.nameFs:SetText((lObj and lObj:BossName(bossObj)) or bossObj.name or opt.id)
+                    chip.nameFs:SetTextColor(0.86, 0.84, 0.78)
+
+                    local roleSub, roleCol = ns.LfgGuide:GetBossRosterSubLabel(currentInst, bossObj, bDef, "")
+                    chip.subFs:SetText(roleSub or ((lObj and lObj:T("LFG_ROSTER_OPT")) or "Optional"))
+                    if roleCol then
+                        chip.subFs:SetTextColor(roleCol[1], roleCol[2], roleCol[3])
+                    end
+                    chip:Show()
+                end
+            end
+            local chipRows = math.max(1, math.ceil(cShown / 2))
+            optCardH = 32 + chipRows * 46 + 8
+        end
+        optCard:ClearAllPoints()
+        optCard:SetPoint("TOPLEFT", lfgChild, "TOPLEFT", 0, -yOffset)
+        optCard:SetPoint("TOPRIGHT", lfgChild, "TOPRIGHT", 0, -yOffset)
+        optCard:SetHeight(optCardH)
+        optCard:Show()
+        yOffset = yOffset + optCardH + 8
+
+        lfgChild:SetHeight(math.max(10, yOffset))
+        if lfgScroll.SetVerticalScroll then
+            lfgScroll:SetVerticalScroll(0)
+        end
+    end
 
     -- Map View Container
     local mapPanel = CreateFrame("Frame", nil, rightHost)
@@ -507,6 +946,9 @@ function InstanceView.Create(parent, controller)
     end
 
     tabEncounters:SetScript("OnClick", function()
+        if currentViewMode == "lfg" and currentBoss == nil and currentInst and currentInst.bosses and #currentInst.bosses > 0 then
+            currentBoss = currentInst.bosses[1]
+        end
         currentViewMode = "encounters"
         frame:Refresh()
     end)
@@ -553,6 +995,8 @@ function InstanceView.Create(parent, controller)
 
         if tab == "map" then
             currentViewMode = "map"
+        elseif tab == "lfg" and ns.LfgGuide and ns.LfgGuide:GetRoute(inst) then
+            currentViewMode = "lfg"
         else
             currentViewMode = "encounters"
         end
@@ -665,17 +1109,49 @@ function InstanceView.Create(parent, controller)
             btn:Show()
         end
 
+        local hasLfgRoute = (ns.LfgGuide and ns.LfgGuide:GetRoute(currentInst)) ~= nil
+        if currentViewMode == "lfg" and not hasLfgRoute then
+            currentViewMode = "encounters"
+        end
+
         tabEncounters:SetSelected(currentViewMode == "encounters")
         tabMap:SetSelected(currentViewMode == "map")
 
-        -- Boss Roster
-        local isAllLootSelected = (currentBoss == nil)
-        if isAllLootSelected and currentViewMode == "encounters" then
+        -- Boss Roster Top Controls (All Loot + optional LFG Reward Order)
+        local isAllLootSelected = (currentBoss == nil and currentViewMode == "encounters")
+        if isAllLootSelected then
             allLootBtn:SetBackdropColor(0.32, 0.24, 0.12, 0.98)
             allLootBtn:SetBackdropBorderColor(0.96, 0.78, 0.28, 1.0)
         else
             allLootBtn:SetBackdropColor(0.14, 0.11, 0.08, 0.95)
             allLootBtn:SetBackdropBorderColor(0.52, 0.42, 0.22, 0.90)
+        end
+
+        rosterScroll:ClearAllPoints()
+        rosterScroll:SetPoint("BOTTOMRIGHT", rosterPanel, "BOTTOMRIGHT", -6, 6)
+        if hasLfgRoute then
+            local doneSteps, totalSteps, rewardDone = ns.LfgGuide:GetStepsProgress(currentInst, currentDiff)
+            lfgBtnTitle:SetText((lObj and lObj:T("LFG_ROSTER_BTN_TITLE")) or "LFG Reward Order")
+            lfgBtnSub:SetText((lObj and lObj:T("LFG_ROSTER_BTN_SUB_FMT", doneSteps, totalSteps)) or string.format("%d/%d steps to reward", doneSteps, totalSteps))
+            if rewardDone then
+                lfgBtnCheck:Show()
+                lfgBtnSub:SetTextColor(0.38, 0.95, 0.48)
+            else
+                lfgBtnCheck:Hide()
+                lfgBtnSub:SetTextColor(0.95, 0.80, 0.36)
+            end
+            if currentViewMode == "lfg" then
+                lfgBtn:SetBackdropColor(0.14, 0.24, 0.14, 0.98)
+                lfgBtn:SetBackdropBorderColor(0.38, 0.94, 0.48, 1.0)
+            else
+                lfgBtn:SetBackdropColor(0.11, 0.14, 0.10, 0.95)
+                lfgBtn:SetBackdropBorderColor(0.38, 0.62, 0.32, 0.90)
+            end
+            lfgBtn:Show()
+            rosterScroll:SetPoint("TOPLEFT", lfgBtn, "BOTTOMLEFT", 0, -5)
+        else
+            lfgBtn:Hide()
+            rosterScroll:SetPoint("TOPLEFT", allLootBtn, "BOTTOMLEFT", 0, -5)
         end
 
         for i = 1, #bossRows do
@@ -694,7 +1170,7 @@ function InstanceView.Create(parent, controller)
             local defeated = IsBossDefeated(currentInst, b, currentDiff)
             local selected = (currentBoss ~= nil and currentBoss.id == b.id)
 
-            row.portraitBtn:SetBossVisual(ns.Utils.GetBossPortrait(b), defeated, selected)
+            row.portraitBtn:SetBossVisual(ns.Utils.GetBossPortrait(b), defeated, selected, currentInst, b)
             row.nameFs:SetText((lObj and lObj:BossName(b)) or b.name or ("Boss " .. idx))
             if selected then
                 row.bg:SetVertexColor(0.28, 0.21, 0.10, 0.95)
@@ -708,16 +1184,27 @@ function InstanceView.Create(parent, controller)
 
             local subLabel = (lObj and lObj:BossTitle(b)) or b.title or b.subtitle or ""
             local defeatedText = (lObj and lObj:T("DEFEATED")) or "Defeated"
-            if subLabel == "" and b.floor and b.floor > 1 then
-                subLabel = (lObj and lObj:T("FLOOR_N", b.floor)) or ("Floor " .. b.floor)
-            elseif defeated then
-                subLabel = defeatedText
+            local customSub, customColor = nil, nil
+            if hasLfgRoute and ns.LfgGuide and ns.LfgGuide.GetBossRosterSubLabel then
+                customSub, customColor = ns.LfgGuide:GetBossRosterSubLabel(currentInst, b, defeated, subLabel)
             end
-            row.subFs:SetText(subLabel)
-            if defeated and subLabel == defeatedText then
-                row.subFs:SetTextColor(0.35, 0.90, 0.45)
+            if customSub then
+                row.subFs:SetText(customSub)
+                if customColor then
+                    row.subFs:SetTextColor(customColor[1], customColor[2], customColor[3])
+                end
             else
-                row.subFs:SetTextColor(0.65, 0.62, 0.56)
+                if subLabel == "" and b.floor and b.floor > 1 then
+                    subLabel = (lObj and lObj:T("FLOOR_N", b.floor)) or ("Floor " .. b.floor)
+                elseif defeated then
+                    subLabel = defeatedText
+                end
+                row.subFs:SetText(subLabel)
+                if defeated and subLabel == defeatedText then
+                    row.subFs:SetTextColor(0.35, 0.90, 0.45)
+                else
+                    row.subFs:SetTextColor(0.65, 0.62, 0.56)
+                end
             end
 
             row:Show()
@@ -727,11 +1214,19 @@ function InstanceView.Create(parent, controller)
         -- Right Host View Switching
         if currentViewMode == "map" then
             encounterPanel:Hide()
+            lfgPanel:Hide()
             mapPanel:Show()
             RefreshMapPanel()
             return
+        elseif currentViewMode == "lfg" then
+            encounterPanel:Hide()
+            mapPanel:Hide()
+            lfgPanel:Show()
+            RefreshLfgPanel()
+            return
         end
 
+        lfgPanel:Hide()
         mapPanel:Hide()
         encounterPanel:Show()
 

@@ -430,6 +430,103 @@ check(ns.LockoutTracker:IsInstanceLocked("icecrown_citadel", 4) == true, "Lockou
 GetNumSavedInstances = origGetNumSaved
 GetSavedInstanceInfo = origGetSavedInfo
 
+-- ============================================================================
+-- 9. LFG Completion Sequence Guide & Multi-Language Verification
+-- ============================================================================
+check(ns.LfgGuide ~= nil, "ns.LfgGuide module loaded")
+local lfgDungeonCount = 0
+for _, inst in ipairs(ns.Data.Instances) do
+    local route = ns.LfgGuide:GetRoute(inst)
+    if inst.isRaid then
+        check(route == nil, "Raid returns nil LFG route: " .. inst.id)
+    else
+        lfgDungeonCount = lfgDungeonCount + 1
+        check(route ~= nil and type(route.steps) == "table" and #route.steps >= 1, "5-man dungeon has LFG route: " .. inst.id)
+        local seen = {}
+        local finalCount = 0
+        for sIdx, st in ipairs(route.steps) do
+            if st.mode == "FINAL" then
+                finalCount = finalCount + 1
+            end
+            for _, bid in ipairs(st.bosses or {}) do
+                local bObj = ns.LfgGuide:FindBossObject(inst, bid)
+                check(bObj ~= nil, inst.id .. " LFG step " .. sIdx .. " valid boss: " .. tostring(bid))
+                check(not seen[bid], inst.id .. " duplicate boss in LFG route: " .. tostring(bid))
+                seen[bid] = true
+            end
+        end
+        check(finalCount == 1, inst.id .. " has exactly 1 FINAL step")
+        for _, opt in ipairs(route.optional or {}) do
+            local bObj = ns.LfgGuide:FindBossObject(inst, opt.id)
+            check(bObj ~= nil, inst.id .. " optional boss valid: " .. tostring(opt.id))
+            check(not seen[opt.id], inst.id .. " optional duplicate: " .. tostring(opt.id))
+            seen[opt.id] = true
+        end
+        for _, b in ipairs(inst.bosses or {}) do
+            check(seen[b.id] == true, inst.id .. " boss accounted for in LFG route: " .. b.id)
+            local info = ns.LfgGuide:GetBossInfo(inst, b)
+            check(info ~= nil, inst.id .. " GetBossInfo populated for " .. b.id)
+        end
+    end
+end
+check(lfgDungeonCount == 61, "All 61 5-man LFG dungeons covered by LfgGuide (got " .. tostring(lfgDungeonCount) .. ")")
+
+-- Verify Maraudon Purple/Orange Blizzlike LFG wing alignment fix
+local maraP = ns.Data.InstanceByID["maraudon_purple"]
+local maraO = ns.Data.InstanceByID["maraudon_orange"]
+check(ns.LfgGuide:GetRoute(maraP).rewardBoss == "maraudon_purple__lord_vyletongue", "Maraudon Purple ends at Lord Vyletongue (LFG 272)")
+check(ns.LfgGuide:GetRoute(maraO).rewardBoss == "maraudon_orange__razorlash", "Maraudon Orange ends at Razorlash (LFG 26)")
+check(ns.LfgGuide:FindBossObject(maraO, "maraudon_orange__noxxion") ~= nil, "Maraudon Orange includes Noxxion")
+
+-- Verify ANY-order parallel progress (The Nexus) and EITHER-random progress (Trial of the Champion)
+ns.LockoutTracker:ClearInstanceKills("the_nexus")
+local nexusInst = ns.Data.InstanceByID["the_nexus"]
+local d0, t0, rw0 = ns.LfgGuide:GetStepsProgress(nexusInst, 1)
+check(d0 == 0 and t0 == 2 and rw0 == false, "The Nexus starts with 0/2 LFG steps complete")
+ns.LockoutTracker:MarkBossDefeated("the_nexus", "the_nexus__grand_magus_telestra", 1)
+ns.LockoutTracker:MarkBossDefeated("the_nexus", "the_nexus__anomalus", 1)
+local d1, _, rw1 = ns.LfgGuide:GetStepsProgress(nexusInst, 1)
+check(d1 == 0 and rw1 == false, "The Nexus step 1 incomplete at 2/3 stasis bosses")
+ns.LockoutTracker:MarkBossDefeated("the_nexus", "the_nexus__ormorok_the_tree_shaper", 1)
+local d2, _, rw2 = ns.LfgGuide:GetStepsProgress(nexusInst, 1)
+check(d2 == 1 and rw2 == false, "The Nexus step 1 completes once all 3 stasis bosses die")
+ns.LockoutTracker:MarkBossDefeated("the_nexus", "the_nexus__keristrasza", 1)
+local d3, _, rw3 = ns.LfgGuide:GetStepsProgress(nexusInst, 1)
+check(d3 == 2 and rw3 == true, "The Nexus marks LFG reward complete when Keristrasza dies")
+ns.LockoutTracker:ClearInstanceKills("the_nexus")
+
+ns.LockoutTracker:ClearInstanceKills("trial_of_the_champion")
+local tocInst = ns.Data.InstanceByID["trial_of_the_champion"]
+local argStep = ns.LfgGuide:GetRoute(tocInst).steps[2]
+ns.LockoutTracker:MarkBossDefeated("trial_of_the_champion", "trial_of_the_champion__eadric_the_pure", 1)
+local okEither, doneE, needE = ns.LfgGuide:IsStepDefeated(tocInst, argStep, 1)
+check(okEither == true and doneE == 1 and needE == 1, "Trial of the Champion EITHER step passes on Eadric alone")
+ns.LockoutTracker:ClearInstanceKills("trial_of_the_champion")
+
+-- Verify LFG Guide UI + Dungeon Map Badges + Locale Switching across enUS, ruRU, esES
+ns.L:SetLocale("enUS")
+local rfcFinal = ns.LfgGuide:FindBossObject(ns.Data.InstanceByID["ragefire_chasm"], "ragefire_chasm__taragaman_the_hungerer")
+local bt, bk = ns.LfgGuide:GetBossBadgeText(ns.Data.InstanceByID["ragefire_chasm"], rfcFinal)
+check(bt == "LFG" and bk == "FINAL", "Taragaman gets FINAL 'LFG' badge in Ragefire Chasm")
+check(ns.LfgGuide:GetInstanceSummaryLine(nexusInst):find("Keristrasza") ~= nil, "Browse tooltip summary names Keristrasza")
+
+ns.UI:OpenInstance("the_nexus", "lfg")
+ns.UI:OpenInstance("scholomance", "lfg")
+ns.UI:OpenInstance("violet_hold", "lfg")
+ns.UI:OpenInstance("icecrown_citadel", "lfg") -- Should safely fall back on Raids
+ns.L:SetLocale("ruRU")
+ns.UI:OpenInstance("the_nexus", "lfg")
+local ruSum = ns.LfgGuide:GetInstanceSummaryLine(nexusInst)
+check(ruSum and string.find(ruSum, "Награда LFG") ~= nil, "ruRU GetInstanceSummaryLine renders Russian LFG label")
+local ruSub = ns.LfgGuide:GetBossRosterSubLabel(ns.Data.InstanceByID["ragefire_chasm"], rfcFinal, false, "")
+check(ruSub and string.find(ruSub, "Награда LFG") ~= nil, "ruRU GetBossRosterSubLabel renders Russian LFG label")
+ns.L:SetLocale("esES")
+ns.UI:OpenInstance("the_nexus", "lfg")
+local esSum = ns.LfgGuide:GetInstanceSummaryLine(nexusInst)
+check(esSum and string.find(esSum, "Recompensa LFG") ~= nil, "esES GetInstanceSummaryLine renders Spanish LFG label")
+local esTip = ns.LfgGuide:GetBossTooltipLine(ns.Data.InstanceByID["ragefire_chasm"], rfcFinal)
+check(esTip and string.find(esTip, "Recompensa LFG") ~= nil, "esES GetBossTooltipLine renders Spanish LFG tooltip")
+
 -- Restore clean default locale
 ns.L:SetLocale("auto")
 __MockSetLocale("enUS")
