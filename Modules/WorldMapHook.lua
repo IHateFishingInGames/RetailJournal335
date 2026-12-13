@@ -101,7 +101,7 @@ function WorldMapHook:HasTileMapAvailable(inst)
     if not inst or not inst.mapFile or inst.mapFile == "" then
         return false
     end
-    if self:NormalizeExpansion(inst) == 3 and inst.mapFile ~= "OnyxiasLair" then
+    if self:NormalizeExpansion(inst) == 3 then
         return true
     end
     return self:HasWDM()
@@ -268,13 +268,16 @@ function WorldMapHook:CloseFullscreenMapIfNeeded()
 end
 
 function WorldMapHook:ResolveDifficulty(inst)
+    local rawDiff = 1
     if ns.LockoutTracker and ns.LockoutTracker.GetActiveDifficulty then
-        return ns.LockoutTracker:GetActiveDifficulty(inst)
+        rawDiff = ns.LockoutTracker:GetActiveDifficulty(inst)
+    elseif type(GetDungeonDifficulty) == "function" then
+        rawDiff = (GetDungeonDifficulty() == 2) and 2 or 1
     end
-    if type(GetDungeonDifficulty) == "function" then
-        return (GetDungeonDifficulty() == 2) and 2 or 1
+    if ns.Utils and ns.Utils.NormalizeDifficulty then
+        return ns.Utils.NormalizeDifficulty(inst, rawDiff)
     end
-    return 1
+    return rawDiff
 end
 
 function WorldMapHook:ShowBossTooltip(pin, useWorldMapTooltip)
@@ -349,7 +352,7 @@ function WorldMapHook:CreateBossPin(parent, size, options)
     highlight:SetSize(hlSize, hlSize)
     highlight:SetPoint("CENTER", pin, "CENTER", 0, 0)
     if type(highlight.SetDrawLayer) == "function" then
-        highlight:SetDrawLayer("OVERLAY", 1)
+        highlight:SetDrawLayer("OVERLAY")
     end
     highlight:Hide()
     pin.highlight = highlight
@@ -359,7 +362,7 @@ function WorldMapHook:CreateBossPin(parent, size, options)
     ring:SetSize(pinSize, pinSize)
     ring:SetPoint("CENTER", pin, "CENTER", 0, 0)
     if type(ring.SetDrawLayer) == "function" then
-        ring:SetDrawLayer("OVERLAY", 2)
+        ring:SetDrawLayer("OVERLAY")
     end
     pin.ring = ring
 
@@ -369,7 +372,7 @@ function WorldMapHook:CreateBossPin(parent, size, options)
     badge:SetSize(badgeSize, badgeSize)
     badge:SetPoint("BOTTOMRIGHT", pin, "BOTTOMRIGHT", 2, -2)
     if type(badge.SetDrawLayer) == "function" then
-        badge:SetDrawLayer("OVERLAY", 3)
+        badge:SetDrawLayer("OVERLAY")
     end
     badge:Hide()
     pin.defeatedBadge = badge
@@ -649,10 +652,6 @@ function WorldMapHook:EnsureOverlays()
     wingBar.buttons = {}
     self.wingBar = wingBar
 
-    pinOverlay:SetScript("OnUpdate", function()
-        WorldMapHook:OnPulseUpdate()
-    end)
-
     local playerPin = self:CreatePlayerArrow(mapCanvas)
     if playerPin and playerPin.SetFrameLevel then
         playerPin:SetFrameLevel(baseLevel + 10)
@@ -677,7 +676,7 @@ function WorldMapHook:CreatePlayerArrow(parent)
     tex:SetAllPoints(arrow)
     tex:SetTexture("Interface\\Minimap\\MinimapArrow")
     if type(tex.SetDrawLayer) == "function" then
-        tex:SetDrawLayer("OVERLAY", 7)
+        tex:SetDrawLayer("OVERLAY")
     end
     arrow.tex = tex
     arrow:Hide()
@@ -802,16 +801,6 @@ function WorldMapHook:ResolvePlayerMapPosition(inst, floorNum)
     end
     if not sameInst then
         return nil
-    end
-
-    if (type(WorldMapFrame) ~= "table" or not (WorldMapFrame.IsShown and WorldMapFrame:IsShown()))
-        and type(SetMapToCurrentZone) == "function"
-    then
-        local curArea = self:GetNormalizedMapAreaID()
-        local expectedArea = inst.worldMapAreaID or 0
-        if expectedArea > 0 and curArea ~= expectedArea then
-            SetMapToCurrentZone()
-        end
     end
 
     local facing = (type(GetPlayerFacing) == "function" and GetPlayerFacing()) or 0
@@ -1124,13 +1113,33 @@ function WorldMapHook:HideUnusedPins(fromIndex)
     end
 end
 
+function WorldMapHook:SyncPulseDriver()
+    if not self.pinOverlay then
+        return
+    end
+    local shown = not (WorldMapFrame and WorldMapFrame.IsShown and not WorldMapFrame:IsShown())
+    local needPulse = shown and (self.highlightedBossID ~= nil or self._fallbackActive)
+    if needPulse then
+        if not self._pulseOnUpdateAttached then
+            self._pulseOnUpdateAttached = true
+            self.pinOverlay:SetScript("OnUpdate", function()
+                WorldMapHook:OnPulseUpdate()
+            end)
+        end
+    elseif self._pulseOnUpdateAttached then
+        self._pulseOnUpdateAttached = false
+        self.pinOverlay:SetScript("OnUpdate", nil)
+    end
+end
+
 function WorldMapHook:OnPulseUpdate()
     local now = GetClock()
-    if now - (self._lastPlayerPulse or 0) >= 0.05 then
+    if self._fallbackActive and now - (self._lastPlayerPulse or 0) >= 0.05 then
         self._lastPlayerPulse = now
         self:UpdateFallbackPlayerPin()
     end
     if not self.highlightedBossID then
+        self:SyncPulseDriver()
         return
     end
     if self.highlightedUntil and now > self.highlightedUntil then
@@ -1152,6 +1161,7 @@ function WorldMapHook:OnPulseUpdate()
                 end
             end
         end
+        self:SyncPulseDriver()
         return
     end
 
@@ -1347,6 +1357,7 @@ function WorldMapHook:RefreshPins()
     if ns.ZonePortalPins and type(ns.ZonePortalPins.RefreshPins) == "function" then
         ns.ZonePortalPins:RefreshPins()
     end
+    self:SyncPulseDriver()
 end
 
 function WorldMapHook:HighlightBoss(instanceID, bossID)
@@ -1475,6 +1486,9 @@ function WorldMapHook:InstallHooks()
         end)
         WorldMapFrame:HookScript("OnHide", function()
             WorldMapHook.forcedFallback = nil
+            WorldMapHook.highlightedBossID = nil
+            WorldMapHook.highlightedUntil = nil
+            WorldMapHook:SyncPulseDriver()
             WorldMapHook:HideBossTooltip(true)
         end)
     end

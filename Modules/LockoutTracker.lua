@@ -129,7 +129,11 @@ function LockoutTracker:GetActiveDifficulty(inst)
     end
     local isRaid = inst and (inst.isRaid or (inst.maxPlayers and inst.maxPlayers > 5))
     if isRaid and type(GetRaidDifficulty) == "function" then
-        return GetRaidDifficulty() or 1
+        local rd = GetRaidDifficulty() or 1
+        if ns.Utils and ns.Utils.NormalizeDifficulty then
+            return ns.Utils.NormalizeDifficulty(inst, rd)
+        end
+        return rd
     elseif not isRaid and type(GetDungeonDifficulty) == "function" then
         return (GetDungeonDifficulty() == 2) and 2 or 1
     end
@@ -193,8 +197,12 @@ function LockoutTracker:ResolveBossByNpcID(npcID)
 end
 
 function LockoutTracker:ClearExpired()
-    local charDB = self:GetCharacterDB()
     local now = Now()
+    if self._lastClearAt == now then
+        return false
+    end
+    self._lastClearAt = now
+    local charDB = self:GetCharacterDB()
     local changed = false
 
     for instID, diffTable in pairs(charDB.kills) do

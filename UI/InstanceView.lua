@@ -87,18 +87,24 @@ function InstanceView.Create(parent, controller)
     local tabEncounters = W.CreateTabButton(topBar, 96, 24, "Bosses")
     tabEncounters:SetPoint("RIGHT", tabMap, "LEFT", -4, 0)
 
-    local diffHeroicBtn = W.CreateJournalButton(topBar, 66, 24, "Heroic")
-    diffHeroicBtn:SetPoint("RIGHT", tabEncounters, "LEFT", -10, 0)
-    local diffHeroicIcon = diffHeroicBtn:CreateTexture(nil, "OVERLAY")
-    diffHeroicIcon:SetTexture(W.TEX.LFG_HEROIC)
-    diffHeroicIcon:SetTexCoord(0, 16/32, 0, 20/32)
-    diffHeroicIcon:SetSize(12, 14)
-    diffHeroicIcon:SetPoint("LEFT", diffHeroicBtn, "LEFT", 5, 0)
-    diffHeroicBtn.label:ClearAllPoints()
-    diffHeroicBtn.label:SetPoint("LEFT", diffHeroicIcon, "RIGHT", 2, 0)
-
-    local diffNormalBtn = W.CreateJournalButton(topBar, 62, 24, "Normal")
-    diffNormalBtn:SetPoint("RIGHT", diffHeroicBtn, "LEFT", -4, 0)
+    local diffButtons = {}
+    for i = 1, 4 do
+        local btn = W.CreateJournalButton(topBar, 64, 24, "")
+        if i == 1 then
+            btn:SetPoint("RIGHT", tabEncounters, "LEFT", -10, 0)
+        else
+            btn:SetPoint("RIGHT", diffButtons[i - 1], "LEFT", -4, 0)
+        end
+        local hIcon = btn:CreateTexture(nil, "OVERLAY")
+        hIcon:SetTexture(W.TEX.LFG_HEROIC)
+        hIcon:SetTexCoord(0, 16/32, 0, 20/32)
+        hIcon:SetSize(11, 13)
+        hIcon:SetPoint("LEFT", btn, "LEFT", 4, 0)
+        hIcon:Hide()
+        btn.heroicIcon = hIcon
+        btn:Hide()
+        diffButtons[i] = btn
+    end
 
     -- Left Column: Boss Roster
     local rosterPanel = CreateFrame("Frame", nil, frame)
@@ -222,15 +228,14 @@ function InstanceView.Create(parent, controller)
     mapPanel:Hide()
 
     local dungeonMapWidget = nil
-    local fallbackMapOverlay = nil
 
     local function EnsureMapWidget()
         if dungeonMapWidget then
             return dungeonMapWidget
         end
         if ns.DungeonMapView and ns.DungeonMapView.Create then
-            local ok, widget = pcall(ns.DungeonMapView.Create, ns.DungeonMapView, mapPanel)
-            if ok and widget then
+            local widget = ns.DungeonMapView:Create(mapPanel)
+            if widget then
                 if widget.SetAllPoints then
                     widget:ClearAllPoints()
                     widget:SetPoint("TOPLEFT", mapPanel, "TOPLEFT", 6, -6)
@@ -243,74 +248,9 @@ function InstanceView.Create(parent, controller)
         return nil
     end
 
-    local function UpdateFallbackMapView()
-        if not fallbackMapOverlay then
-            fallbackMapOverlay = CreateFrame("Frame", nil, mapPanel)
-            fallbackMapOverlay:SetPoint("TOPLEFT", mapPanel, "TOPLEFT", 8, -8)
-            fallbackMapOverlay:SetPoint("BOTTOMRIGHT", mapPanel, "BOTTOMRIGHT", -8, 8)
-            local tex = fallbackMapOverlay:CreateTexture(nil, "BACKGROUND")
-            tex:SetAllPoints()
-            fallbackMapOverlay.bgTex = tex
-
-            local msg = fallbackMapOverlay:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            msg:SetPoint("TOP", fallbackMapOverlay, "TOP", 0, -10)
-            fallbackMapOverlay.msg = msg
-            fallbackMapOverlay.pins = {}
-        end
-        for _, p in ipairs(fallbackMapOverlay.pins) do
-            p:Hide()
-        end
-        if not currentInst then
-            fallbackMapOverlay:Hide()
-            return
-        end
-        local mapTexPath = "Interface\\AddOns\\RetailJournal335\\Textures\\Maps\\" .. tostring(currentInst.id) .. "_1"
-        if not fallbackMapOverlay.bgTex:SetTexture(mapTexPath) then
-            fallbackMapOverlay.bgTex:SetTexture(W.TEX.JOURNAL_BG)
-        end
-        fallbackMapOverlay.msg:SetText((currentInst.name or "Dungeon") .. " - Boss Map")
-        local w = math.max(300, fallbackMapOverlay:GetWidth())
-        local h = math.max(240, fallbackMapOverlay:GetHeight())
-        if currentInst.bosses then
-            for idx, b in ipairs(currentInst.bosses) do
-                local pin = fallbackMapOverlay.pins[idx]
-                if not pin then
-                    pin = W.CreateBossPortrait(fallbackMapOverlay, 34)
-                    fallbackMapOverlay.pins[idx] = pin
-                end
-                local bx = (b.x or b.mapX or (0.2 + ((idx - 1) % 4) * 0.18)) * w
-                local by = (b.y or b.mapY or (0.35 + math.floor((idx - 1) / 4) * 0.25)) * h
-                pin:ClearAllPoints()
-                pin:SetPoint("CENTER", fallbackMapOverlay, "TOPLEFT", bx, -by)
-                pin:SetBossVisual(ns.Utils.GetBossPortrait(b), IsBossDefeated(currentInst, b, currentDiff), currentBoss and currentBoss.id == b.id)
-                pin:SetScript("OnClick", function()
-                    ns.UI:OpenEncounter(currentInst.id, b.id, "loot")
-                end)
-                pin:SetScript("OnEnter", function(self)
-                    self.highlight:Show()
-                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:SetText(b.name or "Boss", 1, 0.84, 0.36)
-                    GameTooltip:AddLine("Click to view Boss Loot & Mechanics", 1, 1, 1)
-                    GameTooltip:Show()
-                end)
-                pin:SetScript("OnLeave", function(self)
-                    if not self._selected then
-                        self.highlight:Hide()
-                    end
-                    GameTooltip:Hide()
-                end)
-                pin:Show()
-            end
-        end
-        fallbackMapOverlay:Show()
-    end
-
     local function RefreshMapPanel()
         local w = EnsureMapWidget()
         if w then
-            if fallbackMapOverlay then
-                fallbackMapOverlay:Hide()
-            end
             if w.Show then w:Show() end
             local selectedID = currentBoss and currentBoss.id or nil
             if w.SetInstance then
@@ -322,8 +262,6 @@ function InstanceView.Create(parent, controller)
             elseif w.Refresh then
                 w:Refresh(currentInst, currentDiff, selectedID)
             end
-        else
-            UpdateFallbackMapView()
         end
     end
 
@@ -357,7 +295,7 @@ function InstanceView.Create(parent, controller)
     modelDefeatedBadge:SetSize(20, 20)
     modelDefeatedBadge:SetPoint("BOTTOMRIGHT", modelCard, "BOTTOMRIGHT", -4, 4)
     if type(modelDefeatedBadge.SetDrawLayer) == "function" then
-        modelDefeatedBadge:SetDrawLayer("OVERLAY", 3)
+        modelDefeatedBadge:SetDrawLayer("OVERLAY")
     end
     modelDefeatedBadge:Hide()
 
@@ -551,31 +489,19 @@ function InstanceView.Create(parent, controller)
     local abilitiesPanel = ns.AbilitiesPanel.Create(detailPane, controller)
 
     -- Button handlers
-    diffNormalBtn:SetScript("OnClick", function()
-        if not currentInst then return end
-        currentDiff = 1
-        if controller and controller.SetDifficulty then
-            controller:SetDifficulty(1, true)
-        end
-        frame:Refresh()
-        if ns.Events then
-            ns.Events:Fire("SELECTION_CHANGED", currentInst.id, currentBoss and currentBoss.id, currentDiff, currentSubTab)
-        end
-    end)
-
-    diffHeroicBtn:SetScript("OnClick", function()
-        if not currentInst or not ns.Utils.InstanceSupportsHeroic(currentInst) then
-            return
-        end
-        currentDiff = 2
-        if controller and controller.SetDifficulty then
-            controller:SetDifficulty(2, true)
-        end
-        frame:Refresh()
-        if ns.Events then
-            ns.Events:Fire("SELECTION_CHANGED", currentInst.id, currentBoss and currentBoss.id, currentDiff, currentSubTab)
-        end
-    end)
+    for i = 1, #diffButtons do
+        diffButtons[i]:SetScript("OnClick", function(selfBtn)
+            if not currentInst or not selfBtn._diffID then return end
+            currentDiff = selfBtn._diffID
+            if controller and controller.SetDifficulty then
+                controller:SetDifficulty(currentDiff, true)
+            end
+            frame:Refresh()
+            if ns.Events then
+                ns.Events:Fire("SELECTION_CHANGED", currentInst.id, currentBoss and currentBoss.id, currentDiff, currentSubTab)
+            end
+        end)
+    end
 
     tabEncounters:SetScript("OnClick", function()
         currentViewMode = "encounters"
@@ -634,8 +560,8 @@ function InstanceView.Create(parent, controller)
             currentSubTab = "loot"
         end
 
-        -- Auto-switch difficulty if highlightItemID is only found in Heroic/Normal
-        if currentHighlightItemID and currentBoss and ns.Utils.InstanceSupportsHeroic(inst) then
+        -- Auto-switch difficulty if highlightItemID is only found on another difficulty
+        if currentHighlightItemID and currentBoss then
             local foundInCurrent = false
             for _, entry in ipairs(ns.Utils.GetBossLoot(currentBoss, currentDiff)) do
                 if entry.itemID == currentHighlightItemID then
@@ -644,21 +570,28 @@ function InstanceView.Create(parent, controller)
                 end
             end
             if not foundInCurrent then
-                local altDiff = (currentDiff == 1) and 2 or 1
-                for _, entry in ipairs(ns.Utils.GetBossLoot(currentBoss, altDiff)) do
-                    if entry.itemID == currentHighlightItemID then
-                        currentDiff = altDiff
-                        if controller and controller.SetDifficulty then
-                            controller:SetDifficulty(altDiff, true)
+                local diffs = ns.Utils.GetInstanceDifficulties(inst)
+                for _, altDiff in ipairs(diffs) do
+                    if altDiff ~= currentDiff then
+                        local foundAlt = false
+                        for _, entry in ipairs(ns.Utils.GetBossLoot(currentBoss, altDiff)) do
+                            if entry.itemID == currentHighlightItemID then
+                                foundAlt = true
+                                break
+                            end
                         end
-                        break
+                        if foundAlt then
+                            currentDiff = altDiff
+                            if controller and controller.SetDifficulty then
+                                controller:SetDifficulty(altDiff, true)
+                            end
+                            break
+                        end
                     end
                 end
             end
         end
 
-        modelCameraIndex = 0
-        modelRotation = 0
         self:Refresh()
     end
 
@@ -667,8 +600,11 @@ function InstanceView.Create(parent, controller)
             return
         end
 
-        local supportsHeroic = ns.Utils.InstanceSupportsHeroic(currentInst)
+        local diffs = ns.Utils.GetInstanceDifficulties(currentInst)
         currentDiff = ns.Utils.NormalizeDifficulty(currentInst, currentDiff)
+        local isRaid = ns.Utils.IsRaidInstance(currentInst)
+
+        allLootTitle:SetText(isRaid and "All Raid Loot" or "All Dungeon Loot")
 
         -- Top Bar
         instTitle:SetText(currentInst.name or "Unknown Instance")
@@ -690,15 +626,30 @@ function InstanceView.Create(parent, controller)
         table.insert(subParts, string.format("%d/%d Defeated", defeatedCount, totalCount))
         instSub:SetText(table.concat(subParts, " | "))
 
-        if supportsHeroic then
-            diffHeroicBtn:Show()
-            diffNormalBtn:Show()
-            diffNormalBtn:SetSelected(currentDiff == 1)
-            diffHeroicBtn:SetSelected(currentDiff == 2)
-        else
-            diffHeroicBtn:Hide()
-            diffNormalBtn:Show()
-            diffNormalBtn:SetSelected(true)
+        local useShort = (#diffs > 2) or isRaid
+        for i = 1, #diffButtons do
+            diffButtons[i]:Hide()
+            diffButtons[i]._diffID = nil
+        end
+        for idx = 1, math.min(#diffs, #diffButtons) do
+            local diffId = diffs[idx]
+            local btn = diffButtons[#diffs - idx + 1]
+            local label = ns.Utils.GetDifficultyLabel(currentInst, diffId, useShort)
+            local isHeroic = ns.Utils.IsHeroicDifficulty(currentInst, diffId)
+            btn._diffID = diffId
+            btn.label:SetText(label)
+            btn.label:ClearAllPoints()
+            if isHeroic then
+                btn:SetWidth(useShort and 54 or 66)
+                btn.heroicIcon:Show()
+                btn.label:SetPoint("LEFT", btn.heroicIcon, "RIGHT", 2, 0)
+            else
+                btn:SetWidth(useShort and 46 or 62)
+                btn.heroicIcon:Hide()
+                btn.label:SetPoint("CENTER", 0, 0)
+            end
+            btn:SetSelected(currentDiff == diffId)
+            btn:Show()
         end
 
         tabEncounters:SetSelected(currentViewMode == "encounters")

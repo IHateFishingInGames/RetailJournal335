@@ -188,6 +188,13 @@ function Utils.NormalizeExpansion(inst)
     return 1
 end
 
+function Utils.IsRaidInstance(inst)
+    if not inst then
+        return false
+    end
+    return inst.isRaid == true or (inst.maxPlayers and inst.maxPlayers > 5) or false
+end
+
 function Utils.InstanceSupportsHeroic(inst)
     if not inst then
         return false
@@ -198,17 +205,24 @@ function Utils.InstanceSupportsHeroic(inst)
     if inst.lfgHeroicID or inst.heroicID or inst.heroicLevel then
         return true
     end
+    local isRaid = Utils.IsRaidInstance(inst)
     if type(inst.difficulties) == "table" then
-        if inst.difficulties[2] == true or inst.difficulties.heroic == true then
+        if inst.difficulties[2] == true or inst.difficulties[3] == true or inst.difficulties[4] == true or inst.difficulties.heroic == true then
             return true
         end
         for _, d in ipairs(inst.difficulties) do
-            if d == 2 or d == "heroic" or d == "HEROIC" then
-                return true
+            if isRaid then
+                if d == 3 or d == 4 or d == "10H" or d == "25H" or d == "heroic" or d == "HEROIC" then
+                    return true
+                end
+            else
+                if d == 2 or d == "heroic" or d == "HEROIC" then
+                    return true
+                end
             end
         end
     end
-    if inst.bosses then
+    if not isRaid and inst.bosses then
         for _, boss in ipairs(inst.bosses) do
             if boss.loot then
                 if type(boss.loot[2]) == "table" or type(boss.loot.heroic) == "table" then
@@ -226,6 +240,18 @@ function Utils.InstanceSupportsHeroic(inst)
 end
 
 function Utils.GetInstanceDifficulties(inst)
+    if inst and type(inst.difficulties) == "table" and #inst.difficulties > 0 then
+        local out = {}
+        for _, d in ipairs(inst.difficulties) do
+            local n = tonumber(d)
+            if n then
+                table.insert(out, n)
+            end
+        end
+        if #out > 0 then
+            return out
+        end
+    end
     local list = { 1 }
     if Utils.InstanceSupportsHeroic(inst) then
         table.insert(list, 2)
@@ -235,10 +261,51 @@ end
 
 function Utils.NormalizeDifficulty(inst, difficulty)
     local diff = tonumber(difficulty) or 1
-    if diff == 2 and Utils.InstanceSupportsHeroic(inst) then
-        return 2
+    local diffs = Utils.GetInstanceDifficulties(inst)
+    for _, d in ipairs(diffs) do
+        if d == diff then
+            return diff
+        end
     end
-    return 1
+    -- Map 10H->10N (3->1) and 25H->25N (4->2) if raid only supports 2 sizes
+    if diff == 3 then
+        for _, d in ipairs(diffs) do if d == 1 then return 1 end end
+    elseif diff == 4 then
+        for _, d in ipairs(diffs) do if d == 2 then return 2 end end
+    end
+    return diffs[1] or 1
+end
+
+function Utils.IsHeroicDifficulty(inst, difficulty)
+    local diff = tonumber(difficulty) or 1
+    if Utils.IsRaidInstance(inst) then
+        return diff >= 3
+    end
+    return diff == 2
+end
+
+function Utils.GetDifficultyLabel(inst, difficulty, short)
+    local diff = Utils.NormalizeDifficulty(inst, difficulty)
+    if Utils.IsRaidInstance(inst) then
+        local diffs = Utils.GetInstanceDifficulties(inst)
+        if #diffs == 1 then
+            local sz = tonumber(inst.maxPlayers) or 25
+            return short and (tostring(sz) .. "P") or (tostring(sz) .. "-Player")
+        elseif #diffs == 2 then
+            if short then
+                return (diff == 2) and "25P" or "10P"
+            end
+            return (diff == 2) and "25-Player" or "10-Player"
+        end
+        if short then
+            return (ns.Schema and ns.Schema.RAID_DIFFICULTY_SHORT and ns.Schema.RAID_DIFFICULTY_SHORT[diff]) or tostring(diff)
+        end
+        return (ns.Schema and ns.Schema.RAID_DIFFICULTY_NAMES and ns.Schema.RAID_DIFFICULTY_NAMES[diff]) or tostring(diff)
+    end
+    if diff == 2 then
+        return short and "H" or "Heroic"
+    end
+    return short and "N" or "Normal"
 end
 
 function Utils.FormatLevelRange(inst)
@@ -261,6 +328,19 @@ function Utils.FormatLevelRange(inst)
     return ""
 end
 
+local DIFF_STRING_TO_ID = {
+    ["NORMAL"] = 1,
+    ["N"] = 1,
+    ["10N"] = 1,
+    ["20"] = 1,
+    ["40"] = 1,
+    ["HEROIC"] = 2,
+    ["H"] = 2,
+    ["25N"] = 2,
+    ["10H"] = 3,
+    ["25H"] = 4,
+}
+
 local function MatchLootEntryDifficulty(entryDiff, wantedDiff)
     if entryDiff == nil then
         return true
@@ -271,10 +351,10 @@ local function MatchLootEntryDifficulty(entryDiff, wantedDiff)
         local up = string.upper(entryDiff)
         if up == "ALL" or up == "BOTH" then
             return true
-        elseif up == "NORMAL" or up == "N" then
-            return wantedDiff == 1
-        elseif up == "HEROIC" or up == "H" then
-            return wantedDiff == 2
+        end
+        local mapped = DIFF_STRING_TO_ID[up]
+        if mapped then
+            return wantedDiff == mapped
         end
     elseif type(entryDiff) == "table" then
         if entryDiff[wantedDiff] == true then
@@ -331,18 +411,22 @@ function Utils.GetBossLoot(boss, difficulty)
         })
     end
 
-    -- Support difficulty-keyed tables ({ [1] = {...}, [2] = {...} } or { normal = {...}, heroic = {...} })
+    -- Support difficulty-keyed tables ({ [1] = {...}, [2] = {...}, [3] = {...}, [4] = {...} } or { normal = {...}, heroic = {...} })
     local hasDiffBuckets = (type(loot[1]) == "table" and loot[1].itemID == nil and loot[1].id == nil and type(loot[1][1]) ~= "nil")
         or (type(loot[2]) == "table" and loot[2].itemID == nil and loot[2].id == nil)
+        or (type(loot[3]) == "table" and loot[3].itemID == nil and loot[3].id == nil)
+        or (type(loot[4]) == "table" and loot[4].itemID == nil and loot[4].id == nil)
         or (type(loot.normal) == "table")
         or (type(loot.heroic) == "table")
 
     if hasDiffBuckets then
-        local bucket = nil
-        if wantedDiff == 2 then
-            bucket = loot[2] or loot.heroic
-        else
-            bucket = loot[1] or loot.normal
+        local bucket = loot[wantedDiff]
+        if not bucket then
+            if wantedDiff == 2 then
+                bucket = loot.heroic
+            elseif wantedDiff == 1 then
+                bucket = loot.normal
+            end
         end
         if type(bucket) == "table" then
             for _, raw in ipairs(bucket) do
@@ -437,7 +521,7 @@ local function NormalizeAbilityEntry(raw)
     }
 end
 
-function Utils.GetBossAbilities(boss, difficulty)
+function Utils.GetBossAbilities(boss, difficulty, inst)
     local out = {}
     if not boss then
         return out
@@ -447,10 +531,12 @@ function Utils.GetBossAbilities(boss, difficulty)
         return out
     end
     local wantedDiff = tonumber(difficulty) or 1
+    local resolvedInst = inst or (boss.instanceID and ns.Data and ns.Data.InstanceByID and ns.Data.InstanceByID[boss.instanceID])
+    local isHeroic = Utils.IsHeroicDifficulty(resolvedInst, wantedDiff)
     for _, raw in ipairs(rawList) do
         local norm = NormalizeAbilityEntry(raw)
         if norm then
-            if not (norm.heroicOnly and wantedDiff ~= 2) then
+            if not (norm.heroicOnly and not isHeroic) then
                 table.insert(out, norm)
             end
         end
@@ -499,33 +585,46 @@ function Utils.FindCurrentPlayerInstance()
     if not ns.Data then
         return nil, 1
     end
-    local instName, instType, difficultyID
+    local instName, instType, diffIndex, _, _, dynDiff, isDynamic, instMapID
     if GetInstanceInfo then
-        instName, instType, difficultyID = GetInstanceInfo()
+        instName, instType, diffIndex, _, _, dynDiff, isDynamic, instMapID = GetInstanceInfo()
     end
-    local diff = (difficultyID == 2 or difficultyID == 4) and 2 or 1
+
+    local function ResolveDiffForInst(inst)
+        if ns.LockoutTracker and ns.LockoutTracker.NormalizeDifficulty then
+            return ns.LockoutTracker:NormalizeDifficulty(inst, diffIndex or 1, isDynamic, dynDiff)
+        end
+        return Utils.NormalizeDifficulty(inst, diffIndex or 1)
+    end
 
     if instType == "party" or instType == "raid" then
         if instName and ns.Data.InstanceByZoneName and ns.Data.InstanceByZoneName[instName] then
-            return ns.Data.InstanceByZoneName[instName], diff
+            local found = ns.Data.InstanceByZoneName[instName]
+            return found, ResolveDiffForInst(found)
+        end
+        if instMapID and ns.Data.InstanceByMapID and ns.Data.InstanceByMapID[instMapID] then
+            local found = ns.Data.InstanceByMapID[instMapID]
+            return found, ResolveDiffForInst(found)
         end
     end
 
     if GetMapInfo then
         local mapFile = GetMapInfo()
         if mapFile and ns.Data.InstanceByMapFile and ns.Data.InstanceByMapFile[mapFile] then
-            return ns.Data.InstanceByMapFile[mapFile], diff
+            local found = ns.Data.InstanceByMapFile[mapFile]
+            return found, ResolveDiffForInst(found)
         end
     end
 
     if GetRealZoneText then
         local zone = GetRealZoneText()
         if zone and ns.Data.InstanceByZoneName and ns.Data.InstanceByZoneName[zone] then
-            return ns.Data.InstanceByZoneName[zone], diff
+            local found = ns.Data.InstanceByZoneName[zone]
+            return found, ResolveDiffForInst(found)
         end
     end
 
-    return nil, diff
+    return nil, 1
 end
 
 -------------------------------------------------------------------------------
@@ -765,86 +864,6 @@ local function CreateMinimapButton()
 end
 
 -------------------------------------------------------------------------------
--- Non-Tainting WorldMapFrame Button (Fallback if WorldMapHook didn't create one)
--------------------------------------------------------------------------------
-local worldMapBtn = nil
-
-local function UpdateWorldMapButtonAnchor()
-    if not worldMapBtn or not WorldMapFrame then
-        return
-    end
-    worldMapBtn:ClearAllPoints()
-    if WorldMapFrameSizeDownButton and WorldMapFrameSizeDownButton:IsShown() then
-        worldMapBtn:SetPoint("RIGHT", WorldMapFrameSizeDownButton, "LEFT", -4, 0)
-    elseif WorldMapFrameSizeUpButton and WorldMapFrameSizeUpButton:IsShown() then
-        worldMapBtn:SetPoint("RIGHT", WorldMapFrameSizeUpButton, "LEFT", -4, 0)
-    elseif WorldMapFrameCloseButton then
-        worldMapBtn:SetPoint("RIGHT", WorldMapFrameCloseButton, "LEFT", -36, 0)
-    else
-        worldMapBtn:SetPoint("TOPRIGHT", WorldMapFrame, "TOPRIGHT", -64, -8)
-    end
-    local lvl = WorldMapFrame:GetFrameLevel() or 87
-    worldMapBtn:SetFrameLevel(lvl + 20)
-end
-
-local function CreateWorldMapButtonIfNeeded()
-    if not WorldMapFrame then
-        return
-    end
-    if _G["RetailJournal335WorldMapButton"] or _G["RetailJournal335_WorldMapButton"] then
-        return
-    end
-    if ns.WorldMapHook and (ns.WorldMapHook.guideButton or ns.WorldMapHook.EnsureToggleButtons or ns.WorldMapHook.journalButton or ns.WorldMapHook.openButton or ns.WorldMapHook.button) then
-        return
-    end
-
-    local btn = CreateFrame("Button", "RetailJournal335WorldMapButton", WorldMapFrame, "UIPanelButtonTemplate")
-    btn:SetSize(112, 22)
-    btn:SetText("Adventure Guide")
-    local fs = btn:GetFontString()
-    if fs then
-        fs:SetFontObject(GameFontNormalSmall)
-    end
-
-    btn:SetScript("OnClick", function()
-        local mapFile = GetMapInfo and GetMapInfo()
-        if mapFile and ns.Data and ns.Data.InstanceByMapFile and ns.Data.InstanceByMapFile[mapFile] then
-            local inst = ns.Data.InstanceByMapFile[mapFile]
-            ns.UI:OpenInstance(inst.id, "bosses")
-            return
-        end
-        local curInst = Utils.FindCurrentPlayerInstance()
-        if curInst then
-            ns.UI:OpenInstance(curInst.id, "bosses")
-            return
-        end
-        ns.UI:Toggle()
-    end)
-
-    btn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText("Adventure Guide", 1, 0.82, 0)
-        GameTooltip:AddLine("Open RetailJournal335 for this dungeon or browse all instances.", 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-
-    btn:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-
-    worldMapBtn = btn
-    ns.WorldMapJournalButton = btn
-
-    UpdateWorldMapButtonAnchor()
-
-    if hooksecurefunc then
-        hooksecurefunc("WorldMap_ToggleSizeUp", UpdateWorldMapButtonAnchor)
-        hooksecurefunc("WorldMap_ToggleSizeDown", UpdateWorldMapButtonAnchor)
-    end
-    WorldMapFrame:HookScript("OnShow", UpdateWorldMapButtonAnchor)
-end
-
--------------------------------------------------------------------------------
 -- Slash Commands (/ej, /journal, /rj, /retailjournal)
 -------------------------------------------------------------------------------
 local function PrintMsg(msg)
@@ -931,23 +950,27 @@ SlashCmdList["RETAILJOURNAL335"] = HandleSlashCommand
 -------------------------------------------------------------------------------
 -- Blizzard Addon Event Driver
 -------------------------------------------------------------------------------
+local addonBooted = false
+local function BootAddonOnce()
+    if addonBooted then
+        return
+    end
+    addonBooted = true
+    InitSavedVariables()
+    CreateMinimapButton()
+    ApplyDefaultKeyBinding()
+    Events:Fire("ADDON_READY")
+end
+
 local driver = CreateFrame("Frame")
 driver:RegisterEvent("ADDON_LOADED")
 driver:RegisterEvent("PLAYER_LOGIN")
 
 driver:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ns.AddonName then
-        InitSavedVariables()
-        CreateMinimapButton()
-        ApplyDefaultKeyBinding()
-        Events:Fire("ADDON_READY")
+        BootAddonOnce()
     elseif event == "PLAYER_LOGIN" then
-        InitSavedVariables()
-        if not minimapButton then
-            CreateMinimapButton()
-        end
-        ApplyDefaultKeyBinding()
-        CreateWorldMapButtonIfNeeded()
+        BootAddonOnce()
         Events:Fire("PLAYER_LOGIN")
     end
 end)

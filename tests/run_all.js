@@ -63,7 +63,7 @@ function GetTalentTabInfo(i) return "Spec"..i, "Interface\\\\Icons\\\\INV_Misc_Q
 
 -- WorldMap & Instance Context Mocks
 local _mapFile, _areaID, _dungeonLevel, _isFullscreen = "Azeroth", 0, 0, true
-local _instName, _instDiff, _instMapID = "", 1, 0
+local _instName, _instDiff, _instMapID, _instType, _instPlayers = "", 1, 0, "party", 5
 function __MockSetWorldMap(mapFile, rawAreaID, floorLvl, isFull)
     _mapFile = mapFile
     _areaID = rawAreaID
@@ -73,10 +73,12 @@ function __MockSetWorldMap(mapFile, rawAreaID, floorLvl, isFull)
         WORLDMAP_SETTINGS.size = _isFullscreen and WORLDMAP_FULLMAP_SIZE or WORLDMAP_WINDOWED_SIZE
     end
 end
-function __MockSetInstanceContext(name, diff, mapId)
+function __MockSetInstanceContext(name, diff, mapId, instType, maxPlayers)
     _instName = name or ""
     _instDiff = diff or 1
     _instMapID = mapId or 0
+    _instType = instType or "party"
+    _instPlayers = maxPlayers or ((_instType == "raid") and 25 or 5)
 end
 function GetMapInfo() return _mapFile, 1002, 668 end
 function GetCurrentMapAreaID() return _areaID end
@@ -94,10 +96,11 @@ function SetMapToCurrentZone() end
 function DungeonUsesTerrainMap() return _mapFile == "CoTStratholme" end
 function GetInstanceInfo()
     if _instName == "" then return "", "none", 0, "", 5, 0, false, 0 end
-    return _instName, "party", _instDiff, (_instDiff == 2 and "Heroic" or "Normal"), 5, 0, false, _instMapID
+    return _instName, _instType, _instDiff, (_instDiff == 2 and "Heroic" or "Normal"), _instPlayers, 0, false, _instMapID
 end
 function GetRealZoneText() return _instName end
 function GetDungeonDifficulty() return _instDiff end
+function GetRaidDifficulty() return (_instType == "raid") and _instDiff or 1 end
 function GetInstanceDifficulty() return _instDiff end
 function GetNumSavedInstances() return 0 end
 function RequestRaidInfo() end

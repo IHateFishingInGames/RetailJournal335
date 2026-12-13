@@ -376,4 +376,8 @@ function main() {
     console.log(`Total raw size: ${(tgaBytes / 1048576).toFixed(2)} MB -> ${(blpBytes / 1048576).toFixed(2)} MB (${deleteTga ? 'deleted .tga originals' : 'kept .tga originals'})`);
 }
 
-main();
+if (require.main === module) {
+    main();
+} else {
+    module.exports = { encodeBLP2, decodeTGA, hasTransparency };
+}

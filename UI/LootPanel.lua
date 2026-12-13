@@ -272,7 +272,7 @@ function LootPanel.Create(parent, controller)
         row.sub:SetText(subStr)
         row.roleStrip:SetRoleMask(data.roleMask)
 
-        if currentDifficulty == 2 or entry.difficulty == 2 then
+        if ns.Utils.IsHeroicDifficulty(currentInstance, entry.difficulty or currentDifficulty) then
             row.heroicBadge:Show()
         else
             row.heroicBadge:Hide()

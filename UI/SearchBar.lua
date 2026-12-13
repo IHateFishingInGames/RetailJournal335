@@ -27,6 +27,7 @@ local function RebuildIndex()
 
         table.insert(searchIndex, {
             kind = "instance",
+            isRaid = inst.isRaid and true or false,
             name = instName,
             lowerName = string.lower(instName),
             lowerSub = string.lower(expName .. " " .. ns.Utils.GetInstanceZoneLabel(inst)),
@@ -58,7 +59,7 @@ local function RebuildIndex()
                         if not bossItemSeen[itemID] then
                             local data = ns.ItemCache and ns.ItemCache:GetItemData(itemID)
                             local itemName = (data and data.name) or ("Item #" .. itemID)
-                            local diffTag = (d == 2 and #diffs > 1) and " [H]" or ""
+                            local diffTag = (#diffs > 1 and (d > 1 or inst.isRaid)) and (" [" .. ns.Utils.GetDifficultyLabel(inst, d, true) .. "]") or ""
                             local entry = {
                                 kind = "item",
                                 itemID = itemID,
@@ -136,7 +137,7 @@ function SearchBar.Create(parent, controller)
 
     local placeholder = container:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     placeholder:SetPoint("LEFT", editBox, "LEFT", 2, 0)
-    placeholder:SetText("Search dungeons, bosses, loot...")
+    placeholder:SetText("Search instances, bosses, loot...")
 
     local clearBtn = CreateFrame("Button", nil, container)
     clearBtn:SetSize(16, 16)
@@ -325,7 +326,7 @@ function SearchBar.Create(parent, controller)
                 else
                     row.title:SetTextColor(0.95, 0.92, 0.85)
                     row.icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-                    row.tag:SetText("Dungeon")
+                    row.tag:SetText(entry.isRaid and "Raid" or "Dungeon")
                     row.tag:SetTextColor(0.45, 0.82, 1.0)
                 end
                 row.title:SetText(entry.name)

@@ -370,6 +370,19 @@ function DungeonMapView:Create(parent)
         self.currentFloor = targetFloor
         self._lastInstanceID = instanceID
 
+        if inst and h and h.HasTileMapAvailable and h:HasTileMapAvailable(inst)
+            and h.ResolveCurrentDungeonInstance and type(SetMapToCurrentZone) == "function"
+            and (type(WorldMapFrame) ~= "table" or not (WorldMapFrame.IsShown and WorldMapFrame:IsShown()))
+        then
+            local curInst = h:ResolveCurrentDungeonInstance()
+            if curInst and (curInst.id == inst.id or (inst.instanceMapID and curInst.instanceMapID == inst.instanceMapID)) then
+                local curArea = h.GetNormalizedMapAreaID and h:GetNormalizedMapAreaID() or 0
+                if inst.worldMapAreaID and inst.worldMapAreaID > 0 and curArea ~= inst.worldMapAreaID then
+                    SetMapToCurrentZone()
+                end
+            end
+        end
+
         self:Refresh()
     end
 
@@ -683,24 +696,52 @@ function DungeonMapView:Create(parent)
             self.progressText:SetText("")
         end
         self:UpdatePlayerPin()
+        self:SyncPlayerUpdateDriver()
+    end
+
+    function widget:SyncPlayerUpdateDriver()
+        local active = false
+        if self.frame and self.frame.IsVisible and self.frame:IsVisible() and self.isTileMode and self.instanceID then
+            local inst = ns.Data and ns.Data.InstanceByID and ns.Data.InstanceByID[self.instanceID]
+            local h = GetHelper()
+            if inst and h and h.ResolveCurrentDungeonInstance then
+                local curInst = h:ResolveCurrentDungeonInstance()
+                if curInst and (curInst.id == inst.id or (inst.instanceMapID and curInst.instanceMapID == inst.instanceMapID)) then
+                    active = true
+                end
+            end
+        end
+        if active then
+            if not self._onUpdateAttached then
+                self._onUpdateAttached = true
+                root:SetScript("OnUpdate", function(_, elapsed)
+                    widget._playerAccum = (widget._playerAccum or 0) + (tonumber(elapsed) or 0.05)
+                    if widget._playerAccum >= 0.05 then
+                        widget._playerAccum = 0
+                        widget:UpdatePlayerPin()
+                    end
+                end)
+            end
+        elseif self._onUpdateAttached then
+            self._onUpdateAttached = false
+            root:SetScript("OnUpdate", nil)
+        end
     end
 
     root:SetScript("OnSizeChanged", function()
         widget:UpdateCanvasLayout()
     end)
 
-    root:SetScript("OnUpdate", function(_, elapsed)
-        widget._playerAccum = (widget._playerAccum or 0) + (tonumber(elapsed) or 0.05)
-        if widget._playerAccum >= 0.05 then
-            widget._playerAccum = 0
-            widget:UpdatePlayerPin()
-        end
-    end)
-
     if type(root.HookScript) == "function" then
         root:HookScript("OnShow", function()
             widget:UpdateCanvasLayout()
             widget:Refresh()
+        end)
+        root:HookScript("OnHide", function()
+            if widget._onUpdateAttached then
+                widget._onUpdateAttached = false
+                root:SetScript("OnUpdate", nil)
+            end
         end)
     end
 

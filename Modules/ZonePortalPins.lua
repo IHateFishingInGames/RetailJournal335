@@ -408,6 +408,9 @@ function ZonePortalPins:OpenHubMenu(pin, entries)
 
         local inst = entry.inst
         local label = inst.name or entry.label
+        if inst.isRaid then
+            label = "[Raid] " .. label
+        end
         if inst.minLevel and inst.maxLevel then
             label = label .. string.format(" (%d-%d)", inst.minLevel, inst.maxLevel)
         end
@@ -467,7 +470,10 @@ function ZonePortalPins:ShowPortalTooltip(pin)
 
     if #entries == 1 then
         local inst = entries[1].inst
-        tooltip:SetText(inst.name or "Dungeon Entrance", 0.38, 0.80, 1.0)
+        tooltip:SetText(inst.name or (inst.isRaid and "Raid Entrance" or "Dungeon Entrance"), inst.isRaid and 1.0 or 0.38, inst.isRaid and 0.68 or 0.80, inst.isRaid and 0.20 or 1.0)
+        if inst.isRaid then
+            tooltip:AddLine("Raid Instance", 1.0, 0.72, 0.28)
+        end
         local expId = (ns.Utils and ns.Utils.NormalizeExpansion and ns.Utils.NormalizeExpansion(inst)) or inst.expansion
         local expName = ns.Schema and ns.Schema.EXPANSION_NAMES and expId and ns.Schema.EXPANSION_NAMES[expId]
         if expName then
@@ -493,7 +499,7 @@ function ZonePortalPins:ShowPortalTooltip(pin)
             end
             tooltip:AddLine(" - " .. line, 0.92, 0.92, 0.92)
         end
-        tooltip:AddLine("Click to select dungeon", 1.0, 0.82, 0.0)
+        tooltip:AddLine("Click to select instance", 1.0, 0.82, 0.0)
     end
 
     tooltip:Show()

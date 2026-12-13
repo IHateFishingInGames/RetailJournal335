@@ -58,10 +58,42 @@ const FORBIDDEN_IDENTIFIERS = [
     'C_Map',
     'GetTexCoordsForRoleSmallCircle',
     'GetLFGDungeonEncounterInfo',
+    'IsInRaid',
+    'IsInGroup',
+    'LE_PARTY_CATEGORY_INSTANCE',
+    'UnitPosition',
 ];
 const FORBIDDEN_EVENTS = [
     'GET_ITEM_INFO_RECEIVED',
+    'UNIT_POWER_UPDATE',
+    'INSPECT_READY',
 ];
+const ALLOWED_SETGLOBAL_PATTERNS = [
+    /^RetailJournal335$/,
+    /^RetailJournal335DB$/,
+    /^RetailJournal335CharDB$/,
+    /^SLASH_[A-Z0-9_]+\d+$/,
+    /^BINDING_HEADER_RETAILJOURNAL335$/,
+    /^BINDING_NAME_TOGGLERETAILJOURNAL335$/,
+];
+
+function isAllowedGlobalName(name) {
+    return ALLOWED_SETGLOBAL_PATTERNS.some(re => re.test(name));
+}
+
+function walkAst(node, visitor) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+        for (const item of node) walkAst(item, visitor);
+        return;
+    }
+    if (typeof node.type === 'string') visitor(node);
+    for (const key of Object.keys(node)) {
+        if (key === 'loc' || key === 'range') continue;
+        const val = node[key];
+        if (val && typeof val === 'object') walkAst(val, visitor);
+    }
+}
 
 function stripCommentsAndStrings(src) {
     // Replace block comments, line comments, and string literals for identifier scan
@@ -72,16 +104,57 @@ function stripCommentsAndStrings(src) {
         .replace(/'(?:\\.|[^'\\])*'/g, "''");
 }
 
+const slashCommands = new Map();
 for (const rel of tocFiles) {
     if (!rel.toLowerCase().endsWith('.lua')) continue;
     const abs = path.join(ROOT, rel.replace(/\\/g, path.sep));
     const src = fs.readFileSync(abs, 'utf8');
+    let ast;
     try {
-        luaparse.parse(src, { luaVersion: '5.1', encodingMode: 'x-user-defined' });
+        ast = luaparse.parse(src, { luaVersion: '5.1', scope: true, locations: true, encodingMode: 'x-user-defined' });
     } catch (e) {
         fail(`Lua 5.1 syntax error in ${rel}: ${e.message}`);
         continue;
     }
+
+    walkAst(ast, (node) => {
+        if (node.type === 'AssignmentStatement') {
+            for (const v of node.variables) {
+                if (v.type === 'Identifier' && !v.isLocal) {
+                    if (!isAllowedGlobalName(v.name)) {
+                        const line = v.loc ? v.loc.start.line : '?';
+                        fail(`Unexpected SETGLOBAL "${v.name}" in ${rel}:${line}`);
+                    }
+                    const sm = /^SLASH_([A-Z0-9_]+)(\d)$/.exec(v.name);
+                    if (sm) {
+                        if (!slashCommands.has(sm[1])) slashCommands.set(sm[1], new Set());
+                        slashCommands.get(sm[1]).add(Number(sm[2]));
+                    }
+                }
+            }
+        } else if (node.type === 'FunctionDeclaration') {
+            if (!node.isLocal && node.identifier && node.identifier.type === 'Identifier') {
+                if (!isAllowedGlobalName(node.identifier.name)) {
+                    const line = node.loc ? node.loc.start.line : '?';
+                    fail(`Unexpected global function "${node.identifier.name}" in ${rel}:${line}`);
+                }
+            }
+        } else if (node.type === 'CallExpression' && node.base && node.base.type === 'MemberExpression') {
+            if (node.base.identifier && node.base.identifier.name === 'SetDrawLayer' && node.arguments.length >= 2) {
+                const line = node.loc ? node.loc.start.line : '?';
+                fail(`Cata+ 2-arg SetDrawLayer() used in ${rel}:${line}`);
+            }
+        } else if (node.type === 'StringLiteral') {
+            const raw = node.raw || '';
+            const line = node.loc ? node.loc.start.line : '?';
+            if (/\|c[0-9a-fA-F]{3,7}(?![0-9a-fA-F])/i.test(raw)) {
+                fail(`Malformed <8-digit |c color code in ${rel}:${line}: ${raw}`);
+            }
+            if (/Interface\\\\[^"']*\.png/i.test(raw)) {
+                fail(`Unsupported .png WoW texture path in ${rel}:${line}: ${raw}`);
+            }
+        }
+    });
 
     const codeOnly = stripCommentsAndStrings(src);
     for (const ident of FORBIDDEN_IDENTIFIERS) {
@@ -97,7 +170,16 @@ for (const rel of tocFiles) {
         }
     }
 }
-pass(`Parsed & API-hygiene checked all ${tocFiles.length} Lua files`);
+for (const [prefix, nums] of slashCommands.entries()) {
+    const sorted = Array.from(nums).sort((a, b) => a - b);
+    for (let i = 0; i < sorted.length; i++) {
+        if (sorted[i] !== i + 1) {
+            fail(`Non-consecutive SLASH_${prefix} indices: [${sorted.join(', ')}]`);
+            break;
+        }
+    }
+}
+pass(`Parsed & API/SETGLOBAL-hygiene checked all ${tocFiles.length} Lua files`);
 
 console.log('\n=== 3. Texture Header & Referenced Asset Verification ===');
 function verifyTGA(filePath) {

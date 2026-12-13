@@ -407,8 +407,7 @@ function BrowseView.Create(parent, controller)
             card:SetPoint("TOPLEFT", scrollChild, "TOPLEFT", x, -y)
 
             card.instance = inst
-            local supportsHeroic = ns.Utils.InstanceSupportsHeroic(inst)
-            local cardDiff = (previewDiff == 2 and supportsHeroic) and 2 or 1
+            local cardDiff = ns.Utils.NormalizeDifficulty(inst, previewDiff)
             card.activeDiff = cardDiff
 
             local hasCustomArt = ProbeCardTexture(card.art, inst)
@@ -428,7 +427,16 @@ function BrowseView.Create(parent, controller)
 
             local lvlText = ns.Utils.FormatLevelRange(inst)
             if inst.isRaid then
-                lvlText = (lvlText ~= "" and (lvlText .. " | Raid")) or "Raid"
+                local diffs = ns.Utils.GetInstanceDifficulties(inst)
+                local raidTag = "Raid"
+                if #diffs > 2 then
+                    raidTag = "10/25N/H Raid"
+                elseif #diffs == 2 then
+                    raidTag = ns.Utils.GetDifficultyLabel(inst, 1, true) .. "/" .. ns.Utils.GetDifficultyLabel(inst, 2, true) .. " Raid"
+                elseif inst.maxPlayers then
+                    raidTag = tostring(inst.maxPlayers) .. "P Raid"
+                end
+                lvlText = (lvlText ~= "" and (lvlText .. " | " .. raidTag)) or raidTag
             end
             card.levelLabel:SetText(lvlText)
 

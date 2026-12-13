@@ -16,13 +16,31 @@ Schema.EXPANSION_NAMES = {
 }
 
 Schema.DIFFICULTY = {
-    NORMAL = 1,
-    HEROIC = 2,
+    NORMAL       = 1,
+    HEROIC       = 2,
+    RAID_10N     = 1,
+    RAID_25N     = 2,
+    RAID_10H     = 3,
+    RAID_25H     = 4,
 }
 
 Schema.DIFFICULTY_NAMES = {
     [1] = "5-Player Normal",
     [2] = "5-Player Heroic",
+}
+
+Schema.RAID_DIFFICULTY_NAMES = {
+    [1] = "10-Player Normal",
+    [2] = "25-Player Normal",
+    [3] = "10-Player Heroic",
+    [4] = "25-Player Heroic",
+}
+
+Schema.RAID_DIFFICULTY_SHORT = {
+    [1] = "10N",
+    [2] = "25N",
+    [3] = "10H",
+    [4] = "25H",
 }
 
 Schema.ROLE = {

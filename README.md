@@ -20,12 +20,13 @@ Retail-style Adventure Guide (Encounter Journal) and interactive Dungeon Map Bos
 ![World Map Hub Selector](Docs/screenshots/05_worldmap_hub.jpg)
 
 ## Features
-- **All 61 LFG Dungeons (Classic, TBC, WotLK)**: Complete Classic dungeon & wing roster (29 entries), all 16 Burning Crusade dungeons (Normal & Heroic), and all 16 Wrath of the Lich King dungeons (Normal & Heroic), displayed as a 2-column browse grid with 61 dungeon photo banners.
-- **Unified Circular Boss Portrait Pins & Boss Icons Scaling**: 306 unified circular boss portraits framed in an antique-gold ring across the Boss Roster, Boss Header (with a `[3D]` `PlayerModel:SetCreature` toggle), embedded **Dungeon Map** tab, and `WorldMapDetailFrame` (with `Boss icons` `-` / `+` scale controls, multi-floor switching, and defeated badges).
-- **World Map Multi-Wing & Hub Selector**: Clustered portal hubs (such as **Dire Maul**, **Scarlet Monastery**, **Maraudon**, **Blackrock Mountain**, **Stratholme**, **Caverns of Time**, **Hellfire Citadel**, **Coilfang Reservoir**, and **Frozen Halls**) open a wing/dungeon selector menu with direct `[Map]` preview or Journal jump, paired with a top-left World Map wing switcher bar on shared dungeon maps.
-- **Click Boss Portrait -> Loot Table + Role-Badged Buttons**: Clicking any boss portrait opens that boss's Normal/Heroic loot table alongside **Tank / Healer / Damage** role-badged loot filters, role-badged encounter mechanic chips & abilities tab, WotLK talent spec auto-detection (`GetTalentTabInfo`), and optional **Lower Armor** toggle.
-- **Parchment Dungeon Floor Maps + `WDM-patch` Auto-Detection**: Automatically renders native WotLK/WDM tiles when present and falls back seamlessly to 143 bundled 512x512 parchment floor maps (3:2 canvas) across Classic, TBC, and WotLK dungeons on stock 3.3.5a clients.
-- **Safe 3.3.5a Item Cache**: Instant rendering from 2,373 pre-baked Blizzlike item entries with throttled `GameTooltip:SetHyperlink` cache warming (zero `GET_ITEM_INFO_RECEIVED` / `SetItemByID` errors).
+- **All 61 LFG Dungeons & 23 Raids (Classic, TBC, WotLK)**: Complete Classic dungeon & raid roster (29 dungeons + 5 raids), Burning Crusade (16 dungeons + 9 raids), and Wrath of the Lich King (16 dungeons + 9 raids), with `All / Dungeons / Raids` filters and 84 zone banners.
+- **Full Multi-Difficulty Raid Support (`10N / 25N / 10H / 25H`)**: Supports Classic 20/40-player raids, TBC 10/25-player raids, WotLK `10N / 25N` raids (Naxxramas, Ulduar with Hard Mode notes, Obsidian Sanctum, Eye of Eternity, Vault of Archavon, Onyxia), and 4-difficulty raids (Trial of the Crusader, Icecrown Citadel, Ruby Sanctum), including dynamic difficulty lockout tracking.
+- **Unified Circular Boss Portrait Pins & Boss Icons Scaling**: 459 unified circular boss portraits framed in an antique-gold ring across the Boss Roster, Boss Header, embedded **Dungeon Map** tab, and `WorldMapDetailFrame` (with `Boss icons` `-` / `+` scale controls, multi-floor switching, and defeated badges).
+- **World Map Multi-Wing & Hub Selector**: Clustered portal hubs (such as **Blackrock Mountain**, **Dire Maul**, **Scarlet Monastery**, **Maraudon**, **Stratholme**, **Caverns of Time**, **Ahn'Qiraj**, **Hellfire Citadel**, **Coilfang Reservoir**, **Tempest Keep**, **Wyrmrest Temple**, and **Frozen Halls**) open an instance selector menu with `[Raid]` tags and direct `[Map]` preview or Journal jump.
+- **Click Boss Portrait -> Loot Table + Role-Badged Buttons**: Clicking any boss portrait opens that boss's difficulty-filtered loot table alongside **Tank / Healer / Damage** role-badged loot filters, role-badged encounter mechanic chips & abilities tab, WotLK talent spec auto-detection (`GetTalentTabInfo`), and optional **Lower Armor** toggle.
+- **Parchment Floor Maps + `WDM-patch` Auto-Detection + Clean 3.3.5a Hygiene**: Automatically renders native WotLK/WDM tiles when present and falls back cleanly to 213 bundled BLP2 parchment floor maps (`143` dungeon + `70` raid), with `InCombatLockdown`-safe hooks, zero idle `OnUpdate` polling, zero post-3.3.5 APIs, and zero leaked globals.
+- **Safe 3.3.5a Item Cache**: Instant rendering from 6,705 pre-baked Blizzlike item entries with throttled `GameTooltip:SetHyperlink` cache warming (zero `GET_ITEM_INFO_RECEIVED` / `SetItemByID` errors).
 
 ## Installation
 1. Extract `RetailJournal335-addon.zip` (or copy the addon folder without `tools/` and `tests/`) into:
@@ -35,11 +36,11 @@ Retail-style Adventure Guide (Encounter Journal) and interactive Dungeon Map Bos
 
 ## Controls & Commands
 - **Keybind**: `Shift-J` (configurable in Key Bindings -> *Retail Journal 335*)
-- **Minimap Button**: Left-click toggles the Adventure Guide; Right-click jumps to your current dungeon; Drag to reposition.
+- **Minimap Button**: Left-click toggles the Adventure Guide; Right-click jumps to your current dungeon or raid; Drag to reposition.
 - **World Map Button**: Click **Adventure Guide** in the top-right corner of the World Map.
 - **Slash Commands**:
   - `/ej` or `/rj` or `/journal` — Toggle Adventure Guide
-  - `/rj <dungeon>` — Jump directly to a dungeon
-  - `/rj search <item or boss>` — Search across all 2,373 items, 306 bosses, and 61 dungeons
+  - `/rj <instance>` — Jump directly to a dungeon or raid
+  - `/rj search <item or boss>` — Search across all 6,705 items, 459 bosses, and 84 instances
   - `/rj minimap` — Toggle minimap icon
   - `/rj reset` — Reset frame and minimap positions

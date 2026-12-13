@@ -19,6 +19,7 @@ const luaparse = require('./node_modules/luaparse');
 const ROOT = path.resolve(__dirname, '..');
 const SRC_DIR = 'C:/Users/Pisos/.gemini/antigravity/brain/f9efc6b3-265e-453c-a355-9faade51054f/scratch/sources';
 const DUNGEONS_JSON = path.join(__dirname, 'data', 'dungeons.json');
+const RAIDS_JSON = path.join(__dirname, 'data', 'raids.json');
 
 // ---------------------------------------------------------------------------
 // Helpers: SQL & DBC Parsers
@@ -146,6 +147,8 @@ function slugify(str) {
 // ---------------------------------------------------------------------------
 console.log('Loading source DBCs, SQL dumps, and JSON references...');
 const dungeons = JSON.parse(fs.readFileSync(DUNGEONS_JSON, 'utf8'));
+const raids = fs.existsSync(RAIDS_JSON) ? JSON.parse(fs.readFileSync(RAIDS_JSON, 'utf8')) : [];
+const instances = [...dungeons, ...raids];
 const subclasses = JSON.parse(fs.readFileSync(path.join(SRC_DIR, 'en_subclasses.json'), 'utf8'));
 const enSpells = JSON.parse(fs.readFileSync(path.join(SRC_DIR, 'en_spells.json'), 'utf8'));
 const enAchievements = JSON.parse(fs.readFileSync(path.join(SRC_DIR, 'en_achievements.json'), 'utf8'));
@@ -184,7 +187,7 @@ for (const m of lmdSrc.matchAll(/mapData\[(\d+)\]\s*=\s*\{([\s\S]*?)\n\t\t\}/g))
     for (const fm of body.matchAll(/\[(\d+)\]\s*=\s*\{\s*([-\d.,eE\s]+)\}/g)) {
         fls[+fm[1]] = fm[2].split(',').map(Number);
     }
-    if (typeM && +typeM[1] === 1 && fls[1] && fls[1][0] !== 0) {
+    if (typeM && (+typeM[1] === 1 || +typeM[1] === 2) && fls[1] && fls[1][0] !== 0) {
         lmdByAreaId.set(areaId, { rzti: rztiM ? +rztiM[1] : 0, fls });
     }
 }
@@ -249,6 +252,8 @@ parseSqlValues(ctSql, 'creature_template', (r) => {
     const obj = {
         entry: r[cCol.entry],
         diff1: r[cCol.difficulty_entry_1] || 0,
+        diff2: r[cCol.difficulty_entry_2] || 0,
+        diff3: r[cCol.difficulty_entry_3] || 0,
         name: r[cCol.name] || '',
         subname: r[cCol.subname] || '',
         rank: r[cCol.rank] || 0,
@@ -617,6 +622,69 @@ function deriveItemNote(row, forcedNote) {
     return null;
 }
 
+function buildRaidDiffLoot(tablesByDiff, fallbackDiffItems) {
+    const drops = [];
+    const seen = new Set();
+
+    function addDrop(itemID, diff, rateStr, noteStr) {
+        if (!itemTemplates.has(itemID)) return;
+        const key = `${itemID}:${diff}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        let rateNum = null;
+        if (typeof rateStr === 'string' && rateStr.includes('%')) {
+            const parsed = parseFloat(rateStr.replace('%', '').trim());
+            if (!Number.isNaN(parsed) && parsed > 0) rateNum = parsed;
+        }
+        drops.push({ itemID, difficulty: diff, rate: rateNum, note: noteStr || null });
+    }
+
+    if (tablesByDiff) {
+        for (const [diffStr, tableList] of Object.entries(tablesByDiff)) {
+            const diff = +diffStr;
+            const allianceIds = new Set();
+            const hordeIds = new Set();
+            for (const entry of tableList) {
+                const tname = typeof entry === 'string' ? entry : entry.table;
+                const rows = alTables[tname] || [];
+                if (/_A$/.test(tname)) rows.forEach(r => { if (r.itemID > 0) allianceIds.add(r.itemID); });
+                if (/_H$/.test(tname)) rows.forEach(r => { if (r.itemID > 0) hordeIds.add(r.itemID); });
+            }
+            for (const entry of tableList) {
+                const tname = typeof entry === 'string' ? entry : entry.table;
+                const forcedTableNote = typeof entry === 'object' ? entry.note : null;
+                const rows = alTables[tname];
+                if (!rows) {
+                    console.warn(`  [WARN] Missing raid AtlasLoot table: ${tname}`);
+                    continue;
+                }
+                let sectionNote = null;
+                for (const r of rows) {
+                    if (r.itemID === 0 && r.label && r.label.startsWith('=q6=')) {
+                        if (r.label.includes('#j53#') || r.label.includes('#j46#')) sectionNote = 'Hard Mode';
+                        else sectionNote = null;
+                        continue;
+                    }
+                    if (r.itemID <= 0) continue;
+                    let note = deriveItemNote(r, forcedTableNote || sectionNote);
+                    if (!note && /_A$/.test(tname) && !hordeIds.has(r.itemID)) note = 'Alliance';
+                    else if (!note && /_H$/.test(tname) && !allianceIds.has(r.itemID)) note = 'Horde';
+                    addDrop(r.itemID, diff, r.rate, note);
+                }
+            }
+        }
+    }
+
+    if (fallbackDiffItems) {
+        for (const [diffStr, list] of Object.entries(fallbackDiffItems)) {
+            const diff = +diffStr;
+            for (const it of list) addDrop(it.itemID, diff, it.rate || null, it.note || null);
+        }
+    }
+
+    return drops;
+}
+
 // ---------------------------------------------------------------------------
 // 5. Canonical Boss Roster per Dungeon (All 61 LFG Dungeons)
 // ---------------------------------------------------------------------------
@@ -778,6 +846,298 @@ const BOSS_OVERRIDES = {
     'The Black Knight': { npcID: 35451, floor: 1, x: 0.505, y: 0.590 },
     'Krick & Ick': { npcID: 36476, floor: 1, x: 0.475, y: 0.398 },
     'Scourgelord Tyrannus': { npcID: 36794, floor: 1, x: 0.441, y: 0.266 },
+};
+
+function voaBossTables(prefix, count, hasFaction, is25) {
+    const out = [];
+    const suf25 = is25 ? '25Man' : '';
+    if (hasFaction) {
+        for (let i = 1; i <= count; i++) out.push(`${prefix}${i}${suf25}_A`, `${prefix}${i}${suf25}_H`);
+    } else {
+        for (let i = 1; i <= count; i++) out.push(`${prefix}${i}${suf25}`);
+    }
+    return out;
+}
+
+const RAID_BOSS_SPECS = {
+    molten_core: {
+        bosses: [
+            { name: 'Lucifron', tables: ['MCLucifron'], floor: 1 },
+            { name: 'Magmadar', tables: ['MCMagmadar'], floor: 1 },
+            { name: 'Gehennas', tables: ['MCGehennas'], floor: 1 },
+            { name: 'Garr', tables: ['MCGarr'], floor: 1 },
+            { name: 'Shazzrah', tables: ['MCShazzrah'], floor: 1 },
+            { name: 'Baron Geddon', tables: ['MCGeddon'], floor: 1 },
+            { name: 'Sulfuron Harbinger', tables: ['MCSulfuron'], floor: 1 },
+            { name: 'Golemagg the Incinerator', tables: ['MCGolemagg'], floor: 1 },
+            { name: 'Majordomo Executus', tables: ['MCMajordomo', 'MCRANDOMBOSSDROPPS'], npcID: 12018, floor: 1, x: 0.720, y: 0.430 },
+            { name: 'Ragnaros', tables: ['MCRagnaros'], npcID: 11502, floor: 1, x: 0.545, y: 0.560 },
+        ],
+    },
+    blackwing_lair: {
+        bosses: [
+            { name: 'Razorgore the Untamed', tables: ['BWLRazorgore'], npcID: 12435, floor: 1 },
+            { name: 'Vaelastrasz the Corrupt', tables: ['BWLVaelastrasz'], npcID: 13020, floor: 1 },
+            { name: 'Broodlord Lashlayer', tables: ['BWLLashlayer'], npcID: 12017, floor: 2 },
+            { name: 'Firemaw', tables: ['BWLFiremaw'], npcID: 11983, floor: 2 },
+            { name: 'Ebonroc', tables: ['BWLEbonroc'], npcID: 14601, floor: 3, x: 0.405, y: 0.200 },
+            { name: 'Flamegor', tables: ['BWLFlamegor'], npcID: 11981, floor: 3 },
+            { name: 'Chromaggus', tables: ['BWLChromaggus'], npcID: 14020, floor: 3 },
+            { name: 'Nefarian', tables: ['BWLNefarian1', 'BWLNefarian2'], npcID: 10162, extraNpcIDs: [11583], floor: 4 },
+        ],
+    },
+    zulgurub: {
+        bosses: [
+            { name: 'High Priestess Jeklik', tables: ['ZGJeklik'], floor: 1 },
+            { name: 'High Priest Venoxis', tables: ['ZGVenoxis'], floor: 1 },
+            { name: "High Priestess Mar'li", tables: ['ZGMarli'], floor: 1 },
+            { name: 'Bloodlord Mandokir', tables: ['ZGMandokir'], floor: 1 },
+            { name: 'Edge of Madness', tables: ['ZGEdgeofMadness'], npcID: 15082, extraNpcIDs: [15083, 15084, 15085], floor: 1, x: 0.625, y: 0.450 },
+            { name: 'High Priest Thekal', tables: ['ZGThekal'], floor: 1 },
+            { name: "Gahz'ranka", tables: ['ZGGahzranka'], npcID: 15114, floor: 1, x: 0.560, y: 0.495 },
+            { name: 'High Priestess Arlokk', tables: ['ZGArlokk'], npcID: 14515, floor: 1, x: 0.435, y: 0.410 },
+            { name: "Jin'do the Hexxer", tables: ['ZGJindo'], floor: 1 },
+            { name: 'Hakkar', tables: ['ZGHakkar'], floor: 1 },
+        ],
+    },
+    ruins_of_ahnqiraj: {
+        bosses: [
+            { name: 'Kurinnaxx', tables: ['AQ20Kurinnaxx'], floor: 1 },
+            { name: 'General Rajaxx', tables: ['AQ20Rajaxx'], floor: 1 },
+            { name: 'Moam', tables: ['AQ20Moam'], floor: 1 },
+            { name: 'Buru the Gorger', tables: ['AQ20Buru'], floor: 1 },
+            { name: 'Ayamiss the Hunter', tables: ['AQ20Ayamiss'], floor: 1 },
+            { name: 'Ossirian the Unscarred', tables: ['AQ20Ossirian'], floor: 1 },
+        ],
+    },
+    temple_of_ahnqiraj: {
+        bosses: [
+            { name: 'The Prophet Skeram', tables: ['AQ40Skeram'], floor: 1 },
+            { name: 'Silithid Royalty', tables: ['AQ40Vem'], npcID: 15511, extraNpcIDs: [15543, 15544], floor: 1 },
+            { name: 'Battleguard Sartura', tables: ['AQ40Sartura'], floor: 1 },
+            { name: 'Fankriss the Unyielding', tables: ['AQ40Fankriss'], floor: 1 },
+            { name: 'Viscidus', tables: ['AQ40Viscidus'], floor: 1 },
+            { name: 'Princess Huhuran', tables: ['AQ40Huhuran'], floor: 1 },
+            { name: 'Twin Emperors', tables: ['AQ40Emperors'], npcID: 15276, extraNpcIDs: [15275], floor: 1 },
+            { name: 'Ouro', tables: ['AQ40Ouro'], npcID: 15517, floor: 3, x: 0.415, y: 0.250 },
+            { name: "C'Thun", tables: ['AQ40CThun'], npcID: 15727, extraNpcIDs: [15589], floor: 3 },
+        ],
+    },
+    karazhan: {
+        bosses: [
+            { name: 'Attumen the Huntsman', tables: ['KaraAttumen'], npcID: 16151, extraNpcIDs: [15550], floor: 1 },
+            { name: 'Moroes', tables: ['KaraMoroes'], floor: 3 },
+            { name: 'Maiden of Virtue', tables: ['KaraMaiden'], floor: 4 },
+            { name: 'Opera Event', tables: ['KaraOperaEvent'], npcID: 16812, extraNpcIDs: [17534, 17535, 17521, 18168], floor: 5 },
+            { name: 'Nightbane', tables: ['KaraNightbane'], npcID: 17225, floor: 6 },
+            { name: 'The Curator', tables: ['KaraCurator'], floor: 9 },
+            { name: 'Terestian Illhoof', tables: ['KaraIllhoof'], floor: 10 },
+            { name: 'Shade of Aran', tables: ['KaraAran'], floor: 12 },
+            { name: 'Netherspite', tables: ['KaraNetherspite'], floor: 13 },
+            { name: 'Chess Event', tables: ['KaraChess'], npcID: 16816, floor: 14 },
+            { name: 'Prince Malchezaar', tables: ['KaraPrince'], floor: 17 },
+        ],
+    },
+    gruuls_lair: {
+        bosses: [
+            { name: 'High King Maulgar', tables: ['GruulsLairHighKingMaulgar'], extraNpcIDs: [18832, 18834, 18835, 18836], floor: 1 },
+            { name: 'Gruul the Dragonkiller', tables: ['GruulGruul'], floor: 1 },
+        ],
+    },
+    magtheridons_lair: {
+        bosses: [
+            { name: 'Magtheridon', tables: ['HCMagtheridon'], npcID: 17257, floor: 1 },
+        ],
+    },
+    serpentshrine_cavern: {
+        bosses: [
+            { name: 'Hydross the Unstable', tables: ['CFRSerpentHydross'], floor: 1 },
+            { name: 'The Lurker Below', tables: ['CFRSerpentLurker'], npcID: 21217, floor: 1, x: 0.375, y: 0.440 },
+            { name: 'Leotheras the Blind', tables: ['CFRSerpentLeotheras'], floor: 1 },
+            { name: 'Fathom-Lord Karathress', tables: ['CFRSerpentKarathress'], floor: 1 },
+            { name: 'Morogrim Tidewalker', tables: ['CFRSerpentMorogrim'], floor: 1 },
+            { name: 'Lady Vashj', tables: ['CFRSerpentVashj'], floor: 1 },
+        ],
+    },
+    tempest_keep: {
+        bosses: [
+            { name: "Al'ar", tables: ['TKEyeAlar'], floor: 1 },
+            { name: 'Void Reaver', tables: ['TKEyeVoidReaver'], floor: 1 },
+            { name: 'High Astromancer Solarian', tables: ['TKEyeSolarian'], floor: 1 },
+            { name: "Kael'thas Sunstrider", tables: ['TKEyeKaelthas', 'TKEyeLegendaries'], floor: 1 },
+        ],
+    },
+    mount_hyjal: {
+        bosses: [
+            { name: 'Rage Winterchill', tables: ['MountHyjalWinterchill'], npcID: 17767, floor: 1, x: 0.290, y: 0.360 },
+            { name: 'Anetheron', tables: ['MountHyjalAnetheron'], npcID: 17808, floor: 1, x: 0.335, y: 0.400 },
+            { name: "Kaz'rogal", tables: ['MountHyjalKazrogal'], npcID: 17888, floor: 1, x: 0.495, y: 0.440 },
+            { name: 'Azgalor', tables: ['MountHyjalAzgalor'], npcID: 17842, floor: 1, x: 0.545, y: 0.470 },
+            { name: 'Archimonde', tables: ['MountHyjalArchimonde'], npcID: 17968, floor: 1 },
+        ],
+    },
+    black_temple: {
+        bosses: [
+            { name: "High Warlord Naj'entus", tables: ['BTNajentus'], floor: 2 },
+            { name: 'Supremus', tables: ['BTSupremus'], floor: 1 },
+            { name: 'Shade of Akama', tables: ['BTAkama'], floor: 3 },
+            { name: 'Teron Gorefiend', tables: ['BTGorefiend'], floor: 5 },
+            { name: 'Gurtogg Bloodboil', tables: ['BTBloodboil'], floor: 4 },
+            { name: 'Reliquary of Souls', tables: ['BTEssencofSouls'], npcID: 23418, extraNpcIDs: [23419, 23420], floor: 4, x: 0.605, y: 0.870 },
+            { name: 'Mother Shahraz', tables: ['BTShahraz'], floor: 6 },
+            { name: 'The Illidari Council', tables: ['BTCouncil'], npcID: 22949, extraNpcIDs: [22950, 22951, 22952], floor: 7 },
+            { name: 'Illidan Stormrage', tables: ['BTIllidanStormrage'], floor: 8 },
+        ],
+    },
+    zulaman: {
+        bosses: [
+            { name: 'Nalorakk', tables: ['ZANalorakk'], floor: 1 },
+            { name: "Akil'zon", tables: ['ZAAkilZon'], floor: 1 },
+            { name: "Jan'alai", tables: ['ZAJanAlai'], floor: 1 },
+            { name: 'Halazzi', tables: ['ZAHalazzi'], floor: 1 },
+            { name: 'Hex Lord Malacrass', tables: ['ZAMalacrass'], floor: 1 },
+            { name: "Zul'jin", tables: ['ZAZuljin', 'ZATimedChest'], npcID: 23863, floor: 1 },
+        ],
+    },
+    sunwell_plateau: {
+        bosses: [
+            { name: 'Kalecgos', tables: ['SPKalecgos'], floor: 1 },
+            { name: 'Brutallus', tables: ['SPBrutallus'], floor: 1 },
+            { name: 'Felmyst', tables: ['SPFelmyst'], npcID: 25038, floor: 1, x: 0.650, y: 0.785 },
+            { name: 'The Eredar Twins', tables: ['SPEredarTwins'], npcID: 25166, extraNpcIDs: [25165], floor: 2 },
+            { name: "M'uru", tables: ['SPMuru'], npcID: 25741, extraNpcIDs: [25840], floor: 2, x: 0.467, y: 0.285 },
+            { name: "Kil'jaeden", tables: ['SPKiljaeden'], npcID: 25608, extraNpcIDs: [25315], floor: 2 },
+        ],
+    },
+    naxxramas: {
+        bosses: [
+            { name: "Anub'Rekhan", tablesByDiff: { 1: ['Naxx80AnubRekhan'], 2: ['Naxx80AnubRekhan25Man'] }, floor: 2 },
+            { name: 'Grand Widow Faerlina', tablesByDiff: { 1: ['Naxx80Faerlina'], 2: ['Naxx80Faerlina25Man'] }, floor: 2 },
+            { name: 'Maexxna', tablesByDiff: { 1: ['Naxx80Maexxna'], 2: ['Naxx80Maexxna25Man'] }, floor: 2 },
+            { name: 'Noth the Plaguebringer', tablesByDiff: { 1: ['Naxx80Noth'], 2: ['Naxx80Noth25Man'] }, floor: 4 },
+            { name: 'Heigan the Unclean', tablesByDiff: { 1: ['Naxx80Heigan'], 2: ['Naxx80Heigan25Man'] }, floor: 4 },
+            { name: 'Loatheb', tablesByDiff: { 1: ['Naxx80Loatheb'], 2: ['Naxx80Loatheb25Man'] }, floor: 4 },
+            { name: 'Instructor Razuvious', tablesByDiff: { 1: ['Naxx80Razuvious'], 2: ['Naxx80Razuvious25Man'] }, floor: 3 },
+            { name: 'Gothik the Harvester', tablesByDiff: { 1: ['Naxx80Gothik'], 2: ['Naxx80Gothik25Man'] }, floor: 3 },
+            { name: 'The Four Horsemen', tablesByDiff: { 1: ['Naxx80FourHorsemen'], 2: ['Naxx80FourHorsemen25Man'] }, npcID: 30549, extraNpcIDs: [16063, 16064, 16065, 30601, 30602, 30603], floor: 3 },
+            { name: 'Patchwerk', tablesByDiff: { 1: ['Naxx80Patchwerk'], 2: ['Naxx80Patchwerk25Man'] }, floor: 1 },
+            { name: 'Grobbulus', tablesByDiff: { 1: ['Naxx80Grobbulus'], 2: ['Naxx80Grobbulus25Man'] }, floor: 1 },
+            { name: 'Gluth', tablesByDiff: { 1: ['Naxx80Gluth1', 'Naxx80Gluth2'], 2: ['Naxx80Gluth125Man', 'Naxx80Gluth225Man'] }, floor: 1 },
+            { name: 'Thaddius', tablesByDiff: { 1: ['Naxx80Thaddius'], 2: ['Naxx80Thaddius25Man'] }, floor: 1 },
+            { name: 'Sapphiron', tablesByDiff: { 1: ['Naxx80Sapphiron'], 2: ['Naxx80Sapphiron25Man'] }, floor: 6 },
+            { name: "Kel'Thuzad", tablesByDiff: { 1: ['Naxx80KelThuzad'], 2: ['Naxx80KelThuzad25Man'] }, floor: 6 },
+        ],
+    },
+    obsidian_sanctum: {
+        bosses: [
+            { name: 'Shadron', npcID: 30451, floor: 1, fallbackDiffItems: { 1: [{ itemID: 40752, note: '10N Emblem' }], 2: [{ itemID: 40753, note: '25N Emblem' }] } },
+            { name: 'Tenebron', npcID: 30452, floor: 1, fallbackDiffItems: { 1: [{ itemID: 40752, note: '10N Emblem' }], 2: [{ itemID: 40753, note: '25N Emblem' }] } },
+            { name: 'Vesperon', npcID: 30449, floor: 1, fallbackDiffItems: { 1: [{ itemID: 40752, note: '10N Emblem' }], 2: [{ itemID: 40753, note: '25N Emblem' }] } },
+            { name: 'Sartharion', tablesByDiff: { 1: ['Sartharion'], 2: ['Sartharion25Man'] }, npcID: 28860, floor: 1 },
+        ],
+    },
+    eye_of_eternity: {
+        bosses: [
+            { name: 'Malygos', tablesByDiff: { 1: ['Malygos'], 2: ['Malygos25Man'] }, npcID: 28859, floor: 1 },
+        ],
+    },
+    vault_of_archavon: {
+        bosses: [
+            { name: 'Archavon the Stone Watcher', tablesByDiff: { 1: voaBossTables('VaultofArchavonArchavon', 7, false, false), 2: voaBossTables('VaultofArchavonArchavon', 7, false, true) }, floor: 1 },
+            { name: 'Emalon the Storm Watcher', tablesByDiff: { 1: voaBossTables('VaultofArchavonEmalon', 8, false, false), 2: voaBossTables('VaultofArchavonEmalon', 8, false, true) }, floor: 1 },
+            { name: 'Koralon the Flame Watcher', tablesByDiff: { 1: voaBossTables('VaultofArchavonKoralon', 8, true, false), 2: voaBossTables('VaultofArchavonKoralon', 8, true, true) }, floor: 1 },
+            { name: 'Toravon the Ice Watcher', tablesByDiff: { 1: voaBossTables('VaultofArchavonToravon', 8, false, false), 2: voaBossTables('VaultofArchavonToravon', 8, false, true) }, floor: 1 },
+        ],
+    },
+    ulduar: {
+        bosses: [
+            { name: 'Flame Leviathan', tablesByDiff: { 1: ['UlduarLeviathan'], 2: ['UlduarLeviathan25Man'] }, npcID: 33113, floor: 1 },
+            { name: 'Ignis the Furnace Master', tablesByDiff: { 1: ['UlduarIgnis'], 2: ['UlduarIgnis25Man'] }, floor: 1 },
+            { name: 'Razorscale', tablesByDiff: { 1: ['UlduarRazorscale'], 2: ['UlduarRazorscale25Man'] }, floor: 1 },
+            { name: 'XT-002 Deconstructor', tablesByDiff: { 1: ['UlduarDeconstructor'], 2: ['UlduarDeconstructor25Man'] }, floor: 1 },
+            { name: 'The Iron Council', tablesByDiff: { 1: ['UlduarIronCouncil'], 2: ['UlduarIronCouncil25Man'] }, npcID: 32867, extraNpcIDs: [32927, 32857, 33692, 33694], floor: 2 },
+            { name: 'Kologarn', tablesByDiff: { 1: ['UlduarKologarn'], 2: ['UlduarKologarn25Man'] }, floor: 2 },
+            { name: 'Auriaya', tablesByDiff: { 1: ['UlduarAuriaya'], 2: ['UlduarAuriaya25Man'] }, floor: 3 },
+            { name: 'Hodir', tablesByDiff: { 1: ['UlduarHodir'], 2: ['UlduarHodir25Man'] }, floor: 3 },
+            { name: 'Thorim', tablesByDiff: { 1: ['UlduarThorim'], 2: ['UlduarThorim25Man'] }, floor: 3 },
+            { name: 'Freya', tablesByDiff: { 1: ['UlduarFreya'], 2: ['UlduarFreya25Man'] }, floor: 3 },
+            { name: 'Mimiron', tablesByDiff: { 1: ['UlduarMimiron'], 2: ['UlduarMimiron25Man'] }, floor: 5 },
+            { name: 'General Vezax', tablesByDiff: { 1: ['UlduarVezax'], 2: ['UlduarVezax25Man'] }, floor: 3 },
+            { name: 'Yogg-Saron', tablesByDiff: { 1: ['UlduarYoggSaron'], 2: ['UlduarYoggSaron25Man'] }, npcID: 33288, extraNpcIDs: [33134, 33890], floor: 4, x: 0.681, y: 0.393 },
+            { name: 'Algalon the Observer', tablesByDiff: { 1: ['UlduarAlgalon'], 2: ['UlduarAlgalon25Man'] }, npcID: 32871, floor: 6, x: 0.495, y: 0.495 },
+        ],
+    },
+    trial_of_the_crusader: {
+        bosses: [
+            { name: 'The Northrend Beasts', tablesByDiff: {
+                1: ['TrialoftheCrusaderNorthrendBeasts_A', 'TrialoftheCrusaderNorthrendBeasts_H'],
+                2: ['TrialoftheCrusaderNorthrendBeasts25Man_A', 'TrialoftheCrusaderNorthrendBeasts25Man_H'],
+                3: ['TrialoftheCrusaderNorthrendBeastsHEROIC_A', 'TrialoftheCrusaderNorthrendBeastsHEROIC_H'],
+                4: ['TrialoftheCrusaderNorthrendBeasts25ManHEROIC_A', 'TrialoftheCrusaderNorthrendBeasts25ManHEROIC_H'],
+            }, npcID: 34796, extraNpcIDs: [34797, 34799, 35144, 35447, 35448, 35449], floor: 1, x: 0.500, y: 0.420 },
+            { name: 'Lord Jaraxxus', tablesByDiff: {
+                1: ['TrialoftheCrusaderLordJaraxxus_A', 'TrialoftheCrusaderLordJaraxxus_H'],
+                2: ['TrialoftheCrusaderLordJaraxxus25Man_A', 'TrialoftheCrusaderLordJaraxxus25Man_H'],
+                3: ['TrialoftheCrusaderLordJaraxxusHEROIC_A', 'TrialoftheCrusaderLordJaraxxusHEROIC_H'],
+                4: ['TrialoftheCrusaderLordJaraxxus25ManHEROIC_A', 'TrialoftheCrusaderLordJaraxxus25ManHEROIC_H'],
+            }, npcID: 34780, floor: 1, x: 0.500, y: 0.520 },
+            { name: 'Faction Champions', tablesByDiff: {
+                1: ['TrialoftheCrusaderFactionChampions_A', 'TrialoftheCrusaderFactionChampions_H'],
+                2: ['TrialoftheCrusaderFactionChampions25Man_A', 'TrialoftheCrusaderFactionChampions25Man_H'],
+                3: ['TrialoftheCrusaderFactionChampionsHEROIC_A', 'TrialoftheCrusaderFactionChampionsHEROIC_H'],
+                4: ['TrialoftheCrusaderFactionChampions25ManHEROIC_A', 'TrialoftheCrusaderFactionChampions25ManHEROIC_H'],
+            }, npcID: 34990, floor: 1, x: 0.500, y: 0.620 },
+            { name: "The Twin Val'kyr", tablesByDiff: {
+                1: ['TrialoftheCrusaderTwinValkyrs_A', 'TrialoftheCrusaderTwinValkyrs_H'],
+                2: ['TrialoftheCrusaderTwinValkyrs25Man_A', 'TrialoftheCrusaderTwinValkyrs25Man_H'],
+                3: ['TrialoftheCrusaderTwinValkyrsHEROIC_A', 'TrialoftheCrusaderTwinValkyrsHEROIC_H'],
+                4: ['TrialoftheCrusaderTwinValkyrs25ManHEROIC_A', 'TrialoftheCrusaderTwinValkyrs25ManHEROIC_H'],
+            }, npcID: 34497, extraNpcIDs: [34496, 35347, 35348, 35349], floor: 1, x: 0.600, y: 0.520 },
+            { name: "Anub'arak", tablesByDiff: {
+                1: ['TrialoftheCrusaderAnubarak_A', 'TrialoftheCrusaderAnubarak_H'],
+                2: ['TrialoftheCrusaderAnubarak25Man_A', 'TrialoftheCrusaderAnubarak25Man_H'],
+                3: [
+                    'TrialoftheCrusaderAnubarakHEROIC_A', 'TrialoftheCrusaderAnubarakHEROIC_H',
+                    { table: 'TrialoftheCrusaderTributeHEROIC_A', note: 'Tribute Chest (Alliance)' },
+                    { table: 'TrialoftheCrusaderTributeHEROIC_H', note: 'Tribute Chest (Horde)' },
+                ],
+                4: [
+                    'TrialoftheCrusaderAnubarak25ManHEROIC_A', 'TrialoftheCrusaderAnubarak25ManHEROIC_H',
+                    { table: 'TrialoftheCrusaderTribute25ManHEROIC_A', note: 'Tribute Chest (Alliance)' },
+                    { table: 'TrialoftheCrusaderTribute25ManHEROIC_H', note: 'Tribute Chest (Horde)' },
+                ],
+            }, npcID: 34564, floor: 2, x: 0.495, y: 0.505 },
+        ],
+    },
+    onyxias_lair: {
+        bosses: [
+            { name: 'Onyxia', tablesByDiff: { 1: ['Onyxia_1', 'Onyxia_2'], 2: ['Onyxia_125Man', 'Onyxia_225Man'] }, npcID: 10184, floor: 1 },
+        ],
+    },
+    icecrown_citadel: {
+        bosses: [
+            { name: 'Lord Marrowgar', tablesByDiff: { 1: ['ICCLordMarrowgar'], 2: ['ICCLordMarrowgar25Man'], 3: ['ICCLordMarrowgarHEROIC'], 4: ['ICCLordMarrowgar25ManHEROIC'] }, floor: 1 },
+            { name: 'Lady Deathwhisper', tablesByDiff: { 1: ['ICCLadyDeathwhisper'], 2: ['ICCLadyDeathwhisper25Man'], 3: ['ICCLadyDeathwhisperHEROIC'], 4: ['ICCLadyDeathwhisper25ManHEROIC'] }, floor: 1 },
+            { name: 'Icecrown Gunship Battle', tablesByDiff: { 1: ['ICCGunshipBattle'], 2: ['ICCGunshipBattle25Man'], 3: ['ICCGunshipBattleHEROIC'], 4: ['ICCGunshipBattle25ManHEROIC'] }, npcID: 36939, extraNpcIDs: [36948, 38157, 38639, 38640], floor: 2, x: 0.500, y: 0.480 },
+            { name: 'Deathbringer Saurfang', tablesByDiff: { 1: ['ICCSaurfang'], 2: ['ICCSaurfang25Man'], 3: ['ICCSaurfangHEROIC'], 4: ['ICCSaurfang25ManHEROIC'] }, npcID: 37813, floor: 3, x: 0.500, y: 0.480 },
+            { name: 'Festergut', tablesByDiff: { 1: ['ICCFestergut'], 2: ['ICCFestergut25Man'], 3: ['ICCFestergutHEROIC'], 4: ['ICCFestergut25ManHEROIC'] }, floor: 5 },
+            { name: 'Rotface', tablesByDiff: { 1: ['ICCRotface'], 2: ['ICCRotface25Man'], 3: ['ICCRotfaceHEROIC'], 4: ['ICCRotface25ManHEROIC'] }, floor: 5 },
+            { name: 'Professor Putricide', tablesByDiff: { 1: ['ICCPutricide'], 2: ['ICCPutricide25Man'], 3: ['ICCPutricideHEROIC'], 4: ['ICCPutricide25ManHEROIC'] }, floor: 5 },
+            { name: 'Blood Prince Council', tablesByDiff: { 1: ['ICCCouncil'], 2: ['ICCCouncil25Man'], 3: ['ICCCouncilHEROIC'], 4: ['ICCCouncil25ManHEROIC'] }, npcID: 37970, extraNpcIDs: [37972, 37973, 38399, 38769, 38770, 38400, 38771, 38772], floor: 6, x: 0.511, y: 0.180 },
+            { name: "Blood-Queen Lana'thel", tablesByDiff: { 1: ['ICCLanathel'], 2: ['ICCLanathel25Man'], 3: ['ICCLanathelHEROIC'], 4: ['ICCLanathel25ManHEROIC'] }, floor: 6 },
+            { name: 'Valithria Dreamwalker', tablesByDiff: { 1: ['ICCValithria'], 2: ['ICCValithria25Man'], 3: ['ICCValithriaHEROIC'], 4: ['ICCValithria25ManHEROIC'] }, floor: 4 },
+            { name: 'Sindragosa', tablesByDiff: { 1: ['ICCSindragosa'], 2: ['ICCSindragosa25Man'], 3: ['ICCSindragosaHEROIC'], 4: ['ICCSindragosa25ManHEROIC'] }, npcID: 36853, floor: 4, x: 0.390, y: 0.265 },
+            { name: 'The Lich King', tablesByDiff: { 1: ['ICCLichKing'], 2: ['ICCLichKing25Man'], 3: ['ICCLichKingHEROIC'], 4: ['ICCLichKing25ManHEROIC'] }, npcID: 36597, floor: 7 },
+        ],
+    },
+    ruby_sanctum: {
+        bosses: [
+            { name: 'Baltharus the Warborn', npcID: 39751, floor: 1, fallbackDiffItems: { 1: [{ itemID: 49426, note: '10N Emblem' }], 2: [{ itemID: 49426, note: '25N Emblem' }], 3: [{ itemID: 49426, note: '10H Emblem' }], 4: [{ itemID: 49426, note: '25H Emblem' }] } },
+            { name: 'Saviana Ragefire', npcID: 39747, floor: 1, fallbackDiffItems: { 1: [{ itemID: 49426, note: '10N Emblem' }], 2: [{ itemID: 49426, note: '25N Emblem' }], 3: [{ itemID: 49426, note: '10H Emblem' }], 4: [{ itemID: 49426, note: '25H Emblem' }] } },
+            { name: 'General Zarithrian', npcID: 39746, floor: 1, fallbackDiffItems: { 1: [{ itemID: 49426, note: '10N Emblem' }], 2: [{ itemID: 49426, note: '25N Emblem' }], 3: [{ itemID: 49426, note: '10H Emblem' }], 4: [{ itemID: 49426, note: '25H Emblem' }] } },
+            { name: 'Halion', tablesByDiff: { 1: ['Halion'], 2: ['Halion25Man'], 3: ['HalionHEROIC'], 4: ['Halion25ManHEROIC'] }, npcID: 39863, extraNpcIDs: [40142, 40143, 40144, 40145], floor: 1 },
+        ],
+    },
 };
 
 // Dungeon -> Ordered Boss Specs
@@ -1410,7 +1770,7 @@ function classifySpell(name, desc, sp) {
     return { roleMask, flags: flags.slice(0, 2) };
 }
 
-function getBossAbilities(bossName, npcID, heroNpcID, lootDrops) {
+function getBossAbilities(bossName, npcID, extraIds, lootDrops) {
     const collected = [];
     const seenNames = new Set();
 
@@ -1434,7 +1794,8 @@ function getBossAbilities(bossName, npcID, heroNpcID, lootDrops) {
         });
     }
 
-    for (const id of [npcID, heroNpcID]) {
+    const idList = Array.isArray(extraIds) ? [npcID, ...extraIds] : [npcID, extraIds];
+    for (const id of idList) {
         if (!id) continue;
         const set = npcSpellIds.get(id);
         if (set) {
@@ -1556,10 +1917,10 @@ function makeUniqueBossId(instId, name) {
     return cand;
 }
 
-console.log('Building 61 dungeon records...');
-for (const d of dungeons) {
-    const spec = DUNGEON_BOSS_SPECS[d.id];
-    if (!spec) throw new Error(`Missing DUNGEON_BOSS_SPECS for ${d.id}`);
+console.log(`Building ${instances.length} Blizzlike instance records (${dungeons.length} dungeons, ${raids.length} raids)...`);
+for (const d of instances) {
+    const spec = d.isRaid ? RAID_BOSS_SPECS[d.id] : DUNGEON_BOSS_SPECS[d.id];
+    if (!spec) throw new Error(`Missing boss specs for ${d.id}`);
     const rects = getFloorRects(d);
     const bossesOut = [];
 
@@ -1573,35 +1934,52 @@ for (const d of dungeons) {
 
     for (let idx = 0; idx < spec.bosses.length; idx++) {
         const bs = spec.bosses[idx];
-        const ov = BOSS_OVERRIDES[bs.name] || {};
+        const ov = d.isRaid ? {} : (BOSS_OVERRIDES[bs.name] || {});
 
         // 1. Resolve NPC ID & creature info
-        let npcID = ov.npcID || 0;
+        let npcID = bs.npcID || ov.npcID || 0;
         let heroNpcID = 0;
+        let extraNpcIds = [...(bs.extraNpcIDs || [])];
         let title = bs.title || '';
         const nameKey = bs.name.toLowerCase();
         const cands = creaturesByName.get(nameKey) || [];
         // Prefer candidate spawned in this instanceMapID
         let bestCt = null;
-        for (const c of cands) {
-            if ((spawnsByNpc.get(c.entry) || []).some(sp => sp.map === d.instanceMapID)) {
-                bestCt = c;
-                break;
+        if (npcID > 0) bestCt = creaturesById.get(npcID);
+        if (!bestCt) {
+            for (const c of cands) {
+                if ((spawnsByNpc.get(c.entry) || []).some(sp => sp.map === d.instanceMapID)) {
+                    bestCt = c;
+                    break;
+                }
             }
         }
-        if (!bestCt && npcID > 0) bestCt = creaturesById.get(npcID);
         if (!bestCt && cands.length > 0) bestCt = cands.find(c => c.rank >= 1) || cands[0];
 
         if (bestCt) {
             if (!npcID) npcID = bestCt.entry;
             heroNpcID = bestCt.diff1 || 0;
+            for (const eid of [bestCt.diff1, bestCt.diff2, bestCt.diff3]) {
+                if (eid > 0 && eid !== npcID && !extraNpcIds.includes(eid)) extraNpcIds.push(eid);
+            }
             if (!title && bestCt.subname) title = bestCt.subname;
+        }
+        // Also pull diff1/2/3 from any extraNpcIds
+        for (const eid of [...extraNpcIds]) {
+            const ec = creaturesById.get(eid);
+            if (ec) {
+                for (const subId of [ec.diff1, ec.diff2, ec.diff3]) {
+                    if (subId > 0 && subId !== npcID && !extraNpcIds.includes(subId)) extraNpcIds.push(subId);
+                }
+            }
         }
         if (!npcID) npcID = 100000 + idx; // synthetic ID only if purely chest encounter
 
         // 2. Resolve loot drops
         let loot = [];
-        if (spec.pageTables && bs.section) {
+        if (bs.tablesByDiff || bs.fallbackDiffItems) {
+            loot = buildRaidDiffLoot(bs.tablesByDiff, bs.fallbackDiffItems);
+        } else if (spec.pageTables && bs.section) {
             const matchers = bs.section.split('|').map(s => s.trim().toLowerCase());
             const matchedRows = [];
             for (const sec of pageSections) {
@@ -1623,7 +2001,7 @@ for (const d of dungeons) {
                 }
             }
         } else if (bs.tables) {
-            loot = splitDiffLoot(bs.tables, d.hasHeroic, [npcID, heroNpcID]);
+            loot = splitDiffLoot(bs.tables, !!d.hasHeroic && !d.isRaid, [npcID, heroNpcID]);
         }
 
         // If a Blizzlike Classic boss has no AtlasLoot table items (e.g. Oggleflint/Bazzalan), pull notable uncommon+ equip/quest drops from creature_loot_template
@@ -1648,9 +2026,9 @@ for (const d of dungeons) {
         for (const l of loot) referencedItemIds.add(l.itemID);
 
         // 3. Resolve floor and (x, y)
-        let floor = ov.floor || bs.floor || d.defaultFloor || 1;
-        let x = ov.x;
-        let y = ov.y;
+        let floor = bs.floor || ov.floor || d.defaultFloor || 1;
+        let x = bs.x !== undefined ? bs.x : ov.x;
+        let y = bs.y !== undefined ? bs.y : ov.y;
 
         if ((x === undefined || y === undefined) && npcID > 0) {
             const spList = (spawnsByNpc.get(npcID) || []).filter(sp => sp.map === d.instanceMapID);
@@ -1682,7 +2060,6 @@ for (const d of dungeons) {
 
         if (x === undefined || y === undefined) {
             console.warn(`WARN: No static spawn or override for ${d.id} / ${bs.name} (npcID=${npcID}), using ellipse fallback`);
-            // Even fallback spacing on expected floor if no static spawn existed
             const angle = (idx / Math.max(1, spec.bosses.length)) * Math.PI * 1.6 + 0.4;
             x = 0.5 + 0.28 * Math.cos(angle);
             y = 0.5 + 0.25 * Math.sin(angle);
@@ -1693,7 +2070,7 @@ for (const d of dungeons) {
         y = Math.max(0.06, Math.min(0.94, Number(y.toFixed(4))));
 
         // 4. Abilities & Portrait
-        const abilities = getBossAbilities(bs.name, npcID, heroNpcID, loot);
+        const abilities = getBossAbilities(bs.name, npcID, extraNpcIds, loot);
         let rolesMask = 0;
         for (const ab of abilities) rolesMask |= ab.roleMask;
         if (rolesMask === 0) rolesMask = 7;
@@ -1707,6 +2084,7 @@ for (const d of dungeons) {
             id: bossId,
             npcID,
             heroNpcID,
+            npcIDs: extraNpcIds,
             name: bs.name,
             title,
             portrait,
@@ -1751,9 +2129,9 @@ for (const d of dungeons) {
 
     // Extra portals for dual-zone dungeons & Blackrock Mountain cross-access
     const extraPortals = [];
-    if (d.id === 'brd_prison' || d.id === 'brd_upper_city') {
+    if (d.id === 'brd_prison' || d.id === 'brd_upper_city' || d.id === 'molten_core') {
         extraPortals.push({ zoneMapID: 29, zoneMapFile: 'BurningSteppes', x: 0.2903, y: 0.2719 });
-    } else if (d.id === 'lower_blackrock_spire' || d.id === 'upper_blackrock_spire') {
+    } else if (d.id === 'lower_blackrock_spire' || d.id === 'upper_blackrock_spire' || d.id === 'blackwing_lair') {
         extraPortals.push({ zoneMapID: 28, zoneMapFile: 'SearingGorge', x: 0.3559, y: 0.9412 });
     } else if (d.id === 'violet_hold') {
         extraPortals.push({ zoneMapID: 510, zoneMapFile: 'CrystalsongForest', x: 0.3473, y: 0.4481 });
@@ -1791,7 +2169,9 @@ for (const d of dungeons) {
         maxLevel: d.maxLevel,
         recLevel: d.recLevel,
         hasHeroic: !!d.hasHeroic,
-        difficulties: d.hasHeroic ? [1, 2] : [1],
+        isRaid: !!d.isRaid,
+        maxPlayers: d.maxPlayers || 5,
+        difficulties: d.difficulties || (d.hasHeroic ? [1, 2] : [1]),
         defaultFloor: d.defaultFloor || 1,
         floors: floorObjs,
         bosses: bossesOut,
@@ -2001,6 +2381,10 @@ function serializeInstance(inst) {
     L.push(`    maxLevel = ${inst.maxLevel},`);
     L.push(`    recLevel = ${inst.recLevel},`);
     L.push(`    hasHeroic = ${inst.hasHeroic ? 'true' : 'false'},`);
+    if (inst.isRaid) {
+        L.push('    isRaid = true,');
+        L.push(`    maxPlayers = ${inst.maxPlayers},`);
+    }
     L.push(`    difficulties = { ${inst.difficulties.join(', ')} },`);
     L.push(`    defaultFloor = ${inst.defaultFloor},`);
     L.push('    floors = {');
@@ -2018,6 +2402,7 @@ function serializeInstance(inst) {
         L.push(`            id = ${luaQuote(b.id)},`);
         L.push(`            npcID = ${b.npcID},`);
         if (b.heroNpcID > 0) L.push(`            heroNpcID = ${b.heroNpcID},`);
+        if (b.npcIDs && b.npcIDs.length > 0) L.push(`            npcIDs = { ${b.npcIDs.join(', ')} },`);
         L.push(`            name = ${luaQuote(b.name)},`);
         L.push(`            title = ${luaQuote(b.title)},`);
         if (b.portrait) L.push(`            portrait = ${luaQuote(b.portrait)},`);
@@ -2058,7 +2443,7 @@ for (const [expId, fname] of expFiles) {
     const list = builtInstancesByExp[expId];
     const header = [
         'local addonName, ns = ...',
-        `-- Generated by tools/build_db.js (${list.length} Blizzlike 3.3.5a LFG dungeons)`,
+        `-- Generated by tools/build_db.js (${list.length} Blizzlike 3.3.5a dungeons & raids)`,
         '',
     ];
     const body = list.map(serializeInstance).join('\n\n');

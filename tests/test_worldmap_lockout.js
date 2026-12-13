@@ -629,17 +629,18 @@ function runLuaTestSuite() {
       name = "The Ruby Sanctum",
       expansion = 3,
       isRaid = true,
+      hasHeroic = true,
+      difficulties = { 1, 2, 3, 4 },
       maxPlayers = 25,
       mapID = 724,
       wmaID = 609,
       mapFile = "TheRubySanctum",
-      flatMap = true,
-      floors = 1,
+      usesTerrainMap = true,
       zoneMapID = 488,
       zoneMapFile = "Dragonblight",
       portalCoord = { x = 0.6118, y = 0.5279 },
       bosses = {
-        { id = "halion", npcID = 39863, name = "Halion", portraitIcon = "Interface\\\\Icons\\\\Achievement_Boss_Halion", floor = 1, x = 0.50, y = 0.50 },
+        { id = "halion", npcID = 39863, npcIDs = { 39864, 39944, 39945 }, name = "Halion", portrait = "Interface\\\\AddOns\\\\RetailJournal335\\\\Textures\\\\Portraits\\\\ruby_sanctum__halion", portraitIcon = "Interface\\\\Icons\\\\Achievement_Boss_Halion", floor = 1, x = 0.50, y = 0.50 },
       }
     })
     ns.RegisterInstance({
@@ -1025,6 +1026,39 @@ function runLuaTestSuite() {
     WMH._approxLoc = nil
   `, "testDungeonMapView");
   console.log("  [PASS] DungeonMapView & Multi-Wing World Map Selection: dual SetInstance signatures, Dire Maul 3-wing hub & WingBar, direct circular portraits & Boss icons scale control");
+
+  execLua(`
+    -- 5. Raid hub portals & 4-difficulty raid lockout normalization
+    local LT = __TEST_NS.LockoutTracker
+    local U = __TEST_NS.Utils
+    local ZPP = __TEST_NS.ZonePortalPins
+    local WMH = __TEST_NS.WorldMapHook
+
+    local rs = __TEST_NS.Data.InstanceByID["the_ruby_sanctum"]
+    assert(rs ~= nil and rs.isRaid == true, "Ruby Sanctum recognized as raid instance")
+    assert(LT:NormalizeDifficulty(rs, 4) == 4, "4-diff raid keeps 25H (4)")
+    assert(LT:NormalizeDifficulty(rs, 2, true, 1) == 4, "Dynamic heroic promotes 25N (2) to 25H (4)")
+
+    __mock.inInstance = true
+    __mock.instanceType = "raid"
+    __mock.instanceInfo = { "The Ruby Sanctum", "raid", 4, "25 Player (Heroic)", 25, 1, false, 724 }
+    __mock.DispatchEvent("COMBAT_LOG_EVENT_UNFILTERED", 1000, "UNIT_DIED", "", nil, 0, "0xF130009C09000001", "Halion", 0) -- 39945 = 0x9C09
+    assert(LT:IsBossDefeated("the_ruby_sanctum", "halion", 4), "25H Halion extra npcID kill marks boss defeated")
+    __mock.inInstance = false
+    __mock.instanceType = "none"
+    __mock.instanceInfo = { "", "none", 0, "", 0, 0, false, 0 }
+
+    WMH:ClearCache()
+    __mock.mapFile = "Dragonblight"
+    __mock.rawMapAreaID = 489 -- 488 + 1
+    __mock.dungeonLevel = 0
+    WorldMapFrame:Show()
+    WorldMapFrame_Update()
+    assert(ZPP.pins[1]:IsShown() and ZPP.pins[1].entries[1].inst.isRaid, "Dragonblight shows Ruby Sanctum raid portal pin")
+    ZPP.pins[1]:Click()
+    assert(WMH.guideButton ~= nil, "Clicking single raid portal navigates seamlessly")
+  `, "testRaidSupport");
+  console.log("  [PASS] Raid Support & 4-Difficulty LockoutTracker: 10N/25N/10H/25H difficulty normalization, npcIDs lockout tracking, and World Map raid portal pins");
 
   lua.lua_close(L);
 }

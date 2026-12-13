@@ -18,7 +18,7 @@ assert(ns, "Addon namespace missing")
 local expCounts = { [1] = 0, [2] = 0, [3] = 0 }
 local totalBosses, totalLoot, zeroLootBosses = 0, 0, {}
 
-check(#ns.Data.Instances == 61, "Expected 61 Classic+TBC+WotLK LFG instances, got " .. tostring(#ns.Data.Instances))
+check(#ns.Data.Instances == 84, "Expected 84 Classic+TBC+WotLK dungeons & raids, got " .. tostring(#ns.Data.Instances))
 
 for _, inst in ipairs(ns.Data.Instances) do
     local exp = ns.Utils.NormalizeExpansion(inst)
@@ -41,12 +41,12 @@ for _, inst in ipairs(ns.Data.Instances) do
     end
 end
 
-check(expCounts[1] == 29, "Expected 29 Classic LFG entries, got " .. tostring(expCounts[1]))
-check(expCounts[2] == 16, "Expected 16 TBC LFG entries, got " .. tostring(expCounts[2]))
-check(expCounts[3] == 16, "Expected 16 WotLK LFG entries, got " .. tostring(expCounts[3]))
+check(expCounts[1] == 34, "Expected 34 Classic instances (29 dungeons + 5 raids), got " .. tostring(expCounts[1]))
+check(expCounts[2] == 25, "Expected 25 TBC instances (16 dungeons + 9 raids), got " .. tostring(expCounts[2]))
+check(expCounts[3] == 25, "Expected 25 WotLK instances (16 dungeons + 9 raids), got " .. tostring(expCounts[3]))
 check(#zeroLootBosses == 0, "Bosses with 0 loot: " .. table.concat(zeroLootBosses, ", "))
-check(totalBosses == 306, "Expected 306 bosses, got " .. tostring(totalBosses))
-check(totalLoot >= 3000, "Expected >= 3000 loot drops, got " .. tostring(totalLoot))
+check(totalBosses == 459, "Expected 459 bosses (306 dungeon + 153 raid), got " .. tostring(totalBosses))
+check(totalLoot >= 7000, "Expected >= 7000 loot drops, got " .. tostring(totalLoot))
 
 -------------------------------------------------------------------------------
 -- 2. Lifecycle Boot: ADDON_LOADED + PLAYER_LOGIN + Keybind + Slash Commands
@@ -198,6 +198,43 @@ check(ns.WorldMapHook.wingBar and ns.WorldMapHook.wingBar:IsShown(), "World Map 
 
 __MockSetWorldMap("BurningSteppes", 29, 0)
 WorldMapFrame_Update()
-check(ns.ZonePortalPins.pins[1] and #ns.ZonePortalPins.pins[1].entries >= 4, "Blackrock Mountain exposes all 4 BRD/LBRS/UBRS dungeons")
+check(ns.ZonePortalPins.pins[1] and #ns.ZonePortalPins.pins[1].entries >= 6, "Blackrock Mountain exposes all 6 BRD/LBRS/UBRS/MC/BWL instances")
+
+-------------------------------------------------------------------------------
+-- 11. Raid Support: Classic/TBC/WotLK Raids, 4-Diff Loot & Multi-Diff Lockouts
+-------------------------------------------------------------------------------
+local raidCount, totalRaidBosses = 0, 0
+for _, inst in ipairs(ns.Data.Instances) do
+    if inst.isRaid then
+        raidCount = raidCount + 1
+        totalRaidBosses = totalRaidBosses + #inst.bosses
+    end
+end
+check(raidCount == 23, "Expected 23 Blizzlike raids across Classic/TBC/WotLK, got " .. tostring(raidCount))
+check(totalRaidBosses == 153, "Expected 153 raid encounters, got " .. tostring(totalRaidBosses))
+
+local icc = ns.Data.InstanceByID["icecrown_citadel"]
+check(icc ~= nil and ns.Utils.IsRaidInstance(icc) and #ns.Utils.GetInstanceDifficulties(icc) == 4, "ICC exposes 4 raid difficulties (10N/25N/10H/25H)")
+check(not ns.Utils.IsHeroicDifficulty(icc, 2), "Raid difficulty 2 (25N) is NOT flagged heroic")
+check(ns.Utils.IsHeroicDifficulty(icc, 3) and ns.Utils.IsHeroicDifficulty(icc, 4), "Raid difficulties 3/4 (10H/25H) flagged heroic")
+check(ns.Utils.GetDifficultyLabel(icc, 1, true) == "10N" and ns.Utils.GetDifficultyLabel(icc, 4, true) == "25H", "Short difficulty labels map to 10N..25H")
+
+local lk = ns.Data.BossByID["icecrown_citadel__the_lich_king"]
+check(lk ~= nil and #ns.Utils.GetBossLoot(lk, 1) > 0 and #ns.Utils.GetBossLoot(lk, 4) > 0, "The Lich King has distinct 10N and 25H loot tables")
+
+-- Opening ICC in InstanceView updates UI for 4 difficulties & "All Raid Loot"
+ns.UI._controller:SetDifficulty(4)
+ns.UI:OpenEncounter("icecrown_citadel", "icecrown_citadel__the_lich_king", "loot")
+check(RetailJournal335DB.lastInstanceID == "icecrown_citadel", "UI switches to Icecrown Citadel raid")
+check(ns.UI._controller:GetDifficulty() == 4, "UI retains 25H raid difficulty selection")
+
+-- LockoutTracker tracks 25H Lich King npcID (39168 = 0x9904) from boss.npcIDs
+__MockSetInstanceContext("Icecrown Citadel", 4, 631, "raid", 25)
+__MockFireWoWEvent("COMBAT_LOG_EVENT_UNFILTERED", 0, "UNIT_DIED", "0x0", "", 0, "0xF130009900000010", "The Lich King", 0)
+check(ns.LockoutTracker:IsBossDefeated("icecrown_citadel", "icecrown_citadel__the_lich_king", 4), "CLEU UNIT_DIED tracks 25H extra npcIDs lockout")
+
+-- Slash command matches raids across expansions
+SlashCmdList["RETAILJOURNAL335"]("ruby sanctum")
+check(RetailJournal335DB.lastInstanceID == "ruby_sanctum", "/rj ruby sanctum navigates to The Ruby Sanctum")
 
 print(string.format("HEADLESS 3.3.5a HARNESS PASSED: %d/%d assertions succeeded!", assertCount, assertCount))
