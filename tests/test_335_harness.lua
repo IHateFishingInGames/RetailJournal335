@@ -11,6 +11,7 @@ end
 
 local ns = _G.__RJ335_NS
 assert(ns, "Addon namespace missing")
+check(ns.Version == "1.2.0", "Expected addon version 1.2.0, got " .. tostring(ns.Version))
 
 -------------------------------------------------------------------------------
 -- 1. Dataset Integrity Assertions (All 61 LFG Dungeons from Classic to WotLK)
